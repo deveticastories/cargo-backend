@@ -9,14 +9,32 @@ export const create = async (
 
     return await preBooking.save();
 };
-export const getLastPreBooking = async (): Promise<PreBookingDocument | null> => {
-    // Include soft-deleted records: they still hold their preBookingId in the
-    // unique index, so skipping them would reissue a taken ID (E11000).
-    return PreBooking.findOne({
-        preBookingId: /^PBK-\d+$/,
-    })
-        .sort({ createdAt: -1 })
-        .exec();
+/**
+ * Highest number used in any "PBK-<n>" ID, or 0 if none. Ordered by the number itself, not
+ * `createdAt` — IDs weren't always issued in creation order, so the newest record can hold a
+ * lower number than an older one, and "newest + 1" would reissue a taken ID (E11000).
+ * Includes soft-deleted records: they still hold their preBookingId in the unique index.
+ */
+export const getHighestPreBookingNumber = async (): Promise<number> => {
+    const [top] = await PreBooking.aggregate<{ n: number }>([
+        { $match: { preBookingId: /^PBK-\d+$/ } },
+        {
+            $project: {
+                n: {
+                    $toInt: {
+                        $substrCP: [
+                            "$preBookingId",
+                            4,
+                            { $subtract: [{ $strLenCP: "$preBookingId" }, 4] },
+                        ],
+                    },
+                },
+            },
+        },
+        { $sort: { n: -1 } },
+        { $limit: 1 },
+    ]);
+    return top?.n ?? 0;
 };
 export const findById = async (
     id: string,

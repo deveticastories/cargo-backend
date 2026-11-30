@@ -8,42 +8,41 @@ export const createPreBooking = async (
     try {
         logger.info("Creating a new pre-booking", { preBookingData });
 
-        const lastPreBooking =
-            await preBookingRepository.getLastPreBooking();
+        // Two saves at the same moment can compute the same next ID; the unique index rejects
+        // the second (E11000), so it just takes the next free number and tries again.
+        for (let attempt = 1; ; attempt++) {
+            const nextNumber =
+                (await preBookingRepository.getHighestPreBookingNumber()) + 1;
+            const preBookingId = `PBK-${String(nextNumber).padStart(4, "0")}`;
 
-        let nextNumber = 1;
+            try {
+                const preBooking =
+                    await preBookingRepository.create({
+                        ...preBookingData,
+                        preBookingId,
+                    });
 
-        if (lastPreBooking?.preBookingId) {
-            const lastNumber = parseInt(
-                lastPreBooking.preBookingId.replace("PBK-", ""),
-                10,
-            );
+                logger.info("Pre-booking created successfully", {
+                    preBookingId: preBooking.preBookingId,
+                });
 
-            if (!isNaN(lastNumber)) {
-                nextNumber = lastNumber + 1;
+                return preBooking;
+            } catch (error: any) {
+                const isIdClash =
+                    error?.code === 11000 && error?.keyPattern?.preBookingId;
+                if (!isIdClash || attempt >= 3) throw error;
             }
         }
-
-        const preBookingId = `PBK-${String(nextNumber).padStart(4, "0")}`;
-
-        const preBooking =
-            await preBookingRepository.create({
-                ...preBookingData,
-                preBookingId,
-            });
-
-        logger.info("Pre-booking created successfully", {
-            preBookingId: preBooking.preBookingId,
-        });
-
-        return preBooking;
     } catch (error: any) {
         logger.error("Error creating pre-booking", {
             error: error?.message,
         });
 
+        // Never surface raw MongoDB text (e.g. "E11000 duplicate key error ...") to the user.
         throw new Error(
-            error?.message || "Failed to create pre-booking",
+            error?.code === 11000
+                ? "Couldn't generate a unique pre-booking ID. Please try saving again."
+                : error?.message || "Failed to create pre-booking",
         );
     }
 };
