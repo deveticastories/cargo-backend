@@ -30,11 +30,9 @@ export const seedRoles = async (): Promise<void> => {
             existingRole.modules = role.modules;
             await existingRole.save();
 
-            console.log(`Role updated: ${role.roleName}`);
         } else {
             await RoleModel.create(role);
 
-            console.log(`Role created: ${role.roleName}`);
         }
     }
 };

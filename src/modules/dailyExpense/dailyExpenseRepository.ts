@@ -23,7 +23,15 @@ export const findById = async (
     .session(session ?? null)
     .exec();
 };
-
+export const findByReference = async (
+  referenceId: mongoose.Types.ObjectId,
+): Promise<DailyExpenseDocument | null> => {
+  return DailyExpense.findOne({
+    referenceType: "PickupAssign",
+    referenceId,
+    isDeleted: false,
+  }).exec();
+};
 export const getAllDailyExpenses = async (
   session?: mongoose.ClientSession,
 ): Promise<DailyExpenseDocument[]> => {

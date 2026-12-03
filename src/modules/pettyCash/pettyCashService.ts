@@ -94,15 +94,10 @@ export const createOpeningPettyCash = async (
 
     await pettyCash.save();
 
-    console.log("Petty Cash saved successfully!");
-    console.log("Saved document ID:", pettyCash._id);
-    console.log("Saved document:", pettyCash.toObject());
 
     const updatedPettyCash = await updatePettyCashBalance();
 
-    console.log("Petty Cash balance recalculated successfully!");
-    console.log("Final Petty Cash record:", updatedPettyCash?.toObject?.() ?? updatedPettyCash);
-    console.log("========== END PETTY CASH ==========");
+  
 
     return updatedPettyCash;
   } catch (error) {

@@ -1,12 +1,14 @@
 import logger from "../../utils/logger.js";
 
 import * as pickupAssignRepository from "./pickupAssignRepository";
-import * as walletService from "../wallet/walletService";
+import * as dailyExpenseRepository from "../dailyExpense/dailyExpenseRepository.js";
+import PettyCashModel from "../../models/pettyCashModel.js";
 
 import {
     PickupAssignDocument,
 } from "../../models/pickupAssignModel";
 import mongoose from "mongoose";
+import { updatePettyCashBalance } from "../pettyCash/pettyCashService.js";
 const getPickupStatus = (
     bundleCount: number,
     collectedBundle: number,
@@ -272,101 +274,92 @@ export const updatePickupAssignStatus = async (
     }
 };
 export const updatePaymentStatus = async (
-    id: string,
-    paymentStatus: "Unpaid" | "Paid",
-    updatedBy: string,
-    userRole: string,
+  id: string,
+  paymentStatus: "Unpaid" | "Paid",
+  updatedBy: string,
+  userRole: string,
 ): Promise<PickupAssignDocument | null> => {
-    console.log("\n========== UPDATE PAYMENT STATUS SERVICE ==========");
+  try {
+    const pickupAssign =
+      await pickupAssignRepository.findById(id);
 
-    try {
-        console.log("Pickup assignment ID:", id);
-        console.log("Payment status:", paymentStatus);
-        console.log("Updated by:", updatedBy);
-        console.log("User role:", userRole);
-
-        // Step 1: Find pickup assignment
-        console.log("\nSTEP 1: Finding pickup assignment...");
-
-        const pickupAssign =
-            await pickupAssignRepository.findById(id);
-
-        console.log("Pickup assignment:", pickupAssign);
-
-        if (!pickupAssign) {
-            throw new Error("Pickup assignment not found");
-        }
-
-        console.log("Current payment status:", pickupAssign.paymentStatus);
-        console.log("Booking amount:", pickupAssign.amount);
-
-        // Step 2: Check existing payment status
-        console.log("\nSTEP 2: Checking existing payment status...");
-
-        if (pickupAssign.paymentStatus === "Paid") {
-            if (paymentStatus === "Unpaid") {
-                throw new Error(
-                    "Paid assignments cannot be changed to Unpaid",
-                );
-            }
-
-            console.log("Assignment is already Paid");
-            return pickupAssign;
-        }
-
-        // Step 3: Deduct wallet only for Pickup role
-        if (paymentStatus === "Paid" && userRole === "Pickup") {
-            console.log("\nSTEP 3: WALLET DEDUCTION STARTED");
-
-            console.log("Wallet user ID:", updatedBy);
-            console.log("Deduction amount:", pickupAssign.amount);
-            console.log("Booking reference:", id);
-
-            const walletResult =
-                await walletService.deductWalletMoney(
-                    updatedBy,
-                    pickupAssign.amount,
-                    id,
-                );
-
-            console.log("Wallet deduction result:", walletResult);
-            console.log("Wallet deduction completed successfully");
-        } else {
-            console.log("\nSTEP 3: WALLET DEDUCTION SKIPPED");
-            console.log("Payment status:", paymentStatus);
-            console.log("User role:", userRole);
-        }
-
-        // Step 4: Update pickup assignment payment status
-        console.log("\nSTEP 4: Updating pickup assignment...");
-
-        const updatedPickupAssign =
-            await pickupAssignRepository.changePaymentStatus(
-                id,
-                paymentStatus,
-                updatedBy,
-            );
-
-        console.log("Updated pickup assignment:", updatedPickupAssign);
-
-        if (!updatedPickupAssign) {
-            throw new Error(
-                "Pickup assignment payment status update failed",
-            );
-        }
-
-        console.log("PAYMENT STATUS UPDATED SUCCESSFULLY");
-        console.log("====================================================\n");
-
-        return updatedPickupAssign;
-    } catch (error: any) {
-        console.error("\n========== UPDATE PAYMENT STATUS ERROR ==========");
-        console.error("Error message:", error.message);
-        console.error("Full error:", error);
-        console.error("==================================================\n");
-
-        throw error;
+    if (!pickupAssign) {
+      throw new Error("Pickup assignment not found");
     }
+
+    if (pickupAssign.paymentStatus === "Paid") {
+      if (paymentStatus === "Unpaid") {
+        throw new Error(
+          "Paid assignments cannot be changed to Unpaid",
+        );
+      }
+
+      return pickupAssign;
+    }
+
+    if (paymentStatus === "Paid" && userRole === "Pickup") {
+      const amount = Number(pickupAssign.amount);
+
+      if (!Number.isFinite(amount) || amount <= 0) {
+        throw new Error("Invalid pickup assignment amount");
+      }
+
+      const referenceId = new mongoose.Types.ObjectId(id);
+
+      const existingExpense =
+        await dailyExpenseRepository.findByReference(referenceId);
+
+      if (existingExpense) {
+        throw new Error(
+          "Petty cash already deducted for this pickup assignment",
+        );
+      }
+
+      const pettyCash = await PettyCashModel.findOne({
+        isDeleted: false,
+      });
+
+      if (!pettyCash) {
+        throw new Error("Petty Cash record not found");
+      }
+
+      if (pettyCash.balanceAfterExpenses < amount) {
+        throw new Error("Insufficient petty cash balance");
+      }
+
+      await dailyExpenseRepository.create({
+        date: new Date(),
+        expenseType: "Pickup Assignment",
+        paymentType: "Cash",
+        amount,
+        description: `Petty cash deducted for pickup assignment ${id}`,
+        referenceType: "PickupAssign",
+        referenceId,
+        createdBy: new mongoose.Types.ObjectId(updatedBy),
+        updatedBy: new mongoose.Types.ObjectId(updatedBy),
+      });
+
+      await updatePettyCashBalance();
+    }
+
+    const updatedPickupAssign =
+      await pickupAssignRepository.changePaymentStatus(
+        id,
+        paymentStatus,
+        updatedBy,
+      );
+
+    if (!updatedPickupAssign) {
+      throw new Error(
+        "Pickup assignment payment status update failed",
+      );
+    }
+
+    return updatedPickupAssign;
+  } catch (error: any) {
+    console.error("Update payment status error:", error.message);
+    throw error;
+  }
 };
 export const markCollected = async (
     id: string,
