@@ -145,9 +145,11 @@ export const updatePackage = async (
       throw new Error("Package not found");
     }
 
+    // updateById populates `booking`, so its toString() is the whole document — use its _id.
+    const bookingRef = updatedPackage.booking as any;
     const booking =
       await bookingRepository.findById(
-        updatedPackage.booking.toString(),
+        (bookingRef?._id ?? bookingRef).toString(),
       );
 
     if (!booking) {
