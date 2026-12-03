@@ -37,7 +37,6 @@ export const seedSuperAdmin = async (): Promise<void> => {
             { upsert: true },
         );
 
-        console.log(`SuperAdmin ensured: ${email}`);
     } catch (error: unknown) {
         if (
             error instanceof Error &&
@@ -47,7 +46,6 @@ export const seedSuperAdmin = async (): Promise<void> => {
             const existingAdmin = await User.findOne({ email });
 
             if (existingAdmin) {
-                console.log(`SuperAdmin already exists: ${email}`);
                 return;
             }
         }

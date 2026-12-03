@@ -13,6 +13,48 @@ const router = Router();
 
 /**
  * @swagger
+ * components:
+ *   schemas:
+ *     CreateCreditNoteRequest:
+ *       type: object
+ *       required:
+ *         - amount
+ *       properties:
+ *         amount:
+ *           type: number
+ *           minimum: 0
+ *           example: 5000
+ *         description:
+ *           type: string
+ *           example: Pickup boy credit
+ *         assigned:
+ *           type: string
+ *           enum:
+ *             - Our Pickup Boy
+ *             - Other
+ *           default: Other
+ *           example: Our Pickup Boy
+ *
+ *     UpdateCreditNoteRequest:
+ *       type: object
+ *       properties:
+ *         amount:
+ *           type: number
+ *           minimum: 0
+ *           example: 3000
+ *         description:
+ *           type: string
+ *           example: Updated pickup boy credit
+ *         assigned:
+ *           type: string
+ *           enum:
+ *             - Our Pickup Boy
+ *             - Other
+ *           example: Other
+ */
+
+/**
+ * @swagger
  * /api/credit-notes:
  *   post:
  *     summary: Create a new credit note
@@ -30,7 +72,7 @@ const router = Router();
  *       201:
  *         description: Credit note created successfully
  *       400:
- *         description: Invalid credit note amount
+ *         description: Invalid credit note amount or assigned value
  *       401:
  *         description: Unauthorized
  *       500:

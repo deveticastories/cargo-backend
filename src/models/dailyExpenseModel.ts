@@ -8,6 +8,8 @@ export interface DailyExpense extends BaseDocument {
   paymentType: "Cash" | "UPI";
   amount: number;
   description?: string;
+  referenceType?: "PickupAssign";
+  referenceId?: mongoose.Types.ObjectId;
 }
 
 export type DailyExpenseDocument = DailyExpense & Document;
@@ -35,6 +37,13 @@ const DailyExpenseSchema: Schema<DailyExpense> = new Schema({
   description: {
     type: String,
     trim: true,
+  },
+  referenceType: {
+    type: String,
+    enum: ["PickupAssign"],
+  },
+  referenceId: {
+    type: Schema.Types.ObjectId,
   },
 });
 
