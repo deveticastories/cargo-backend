@@ -1,4 +1,4 @@
-import { FollowUpCallDocument } from "../../../models/followUpCallModel.js";
+import { FollowUpCallDocument, FollowUpStatus } from "../../../models/followUpCallModel.js";
 import logger from "../../../utils/logger.js";
 
 import * as followUpCallRepository from "./followUpCallRepository.js";
@@ -65,12 +65,36 @@ export const editFollowUpCall = async (
   }
 };
 
-export const getAllFollowUpCalls = async (): Promise<
-  FollowUpCallDocument[]
-> => {
-  logger.info("Getting all follow-up calls");
+export interface GetFollowUpCallFilters {
+  customer?: string;
+  dailyVisit?: string;
+  assignedTo?: string;
+  followUpStatus?: FollowUpStatus;
+  fromDate?: Date;
+  toDate?: Date;
+}
 
-  return followUpCallRepository.getAllFollowUpCalls();
+export const getAllFollowUpCalls = async (
+  filters: GetFollowUpCallFilters = {},
+): Promise<FollowUpCallDocument[]> => {
+  try {
+    logger.info("Getting follow-up calls", { filters });
+
+    const followUpCalls =
+      await followUpCallRepository.getAllFollowUpCalls(filters);
+
+    logger.info("Follow-up calls retrieved successfully", {
+      count: followUpCalls.length,
+    });
+
+    return followUpCalls;
+  } catch (error: any) {
+    logger.error("Error getting follow-up calls", {
+      error: error.message,
+    });
+
+    throw new Error(error.message);
+  }
 };
 
 export const getFollowUpCallById = async (

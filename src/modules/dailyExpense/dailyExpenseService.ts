@@ -4,9 +4,6 @@ import {
   DailyExpenseDocument,
 } from "../../models/dailyExpenseModel.js";
 import * as dailyExpenseRepository from "./dailyExpenseRepository.js";
-import {
-  updatePettyCashBalance,
-} from "../pettyCash/pettyCashService.js";
 
 export const createDailyExpense = async (
   expenseData: Partial<DailyExpenseDocument>,
@@ -19,8 +16,6 @@ export const createDailyExpense = async (
       updatedBy: createdBy,
     });
 
-    // Recalculate Petty Cash after creating the expense
-    await updatePettyCashBalance();
 
     return expense;
   } catch (error: any) {
@@ -53,8 +48,6 @@ export const updateDailyExpense = async (
       throw new Error("Daily expense not found");
     }
 
-    // Recalculate petty cash after editing the expense
-    await updatePettyCashBalance();
 
     return expense;
   } catch (error: any) {
@@ -92,9 +85,6 @@ export const deleteDailyExpense = async (
     if (!expense) {
       throw new Error("Daily expense not found");
     }
-
-    // Recalculate petty cash after deleting the expense
-    await updatePettyCashBalance();
 
     return expense;
   } catch (error: any) {

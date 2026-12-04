@@ -245,3 +245,30 @@ export const updateCustomerStatus = async (
     });
   }
 };
+export const getInactiveCustomers = async (
+  req: RequestWithAuthData,
+  res: Response,
+) => {
+  try {
+    if (!req.userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+    }
+
+    const inactiveCustomers =
+      await customerService.getInactiveCustomers();
+
+    return res.status(200).json({
+      success: true,
+      count: inactiveCustomers.length,
+      data: inactiveCustomers,
+    });
+  } catch (error: any) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to fetch inactive customers",
+    });
+  }
+};

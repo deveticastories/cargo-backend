@@ -886,7 +886,7 @@ const swaggerOptions: swaggerJSDoc.Options = {
 
             followUpStatus: {
               type: "string",
-              enum: ["Pending", "In Progress", "Completed", "Cancelled"],
+              enum: ["Pending", "In Progress", "Completed", "Cancelled", "Assigned"],
               example: "Pending",
             },
 
@@ -933,12 +933,20 @@ const swaggerOptions: swaggerJSDoc.Options = {
 
         CreateFollowUpCallRequest: {
           type: "object",
-          required: ["dailyVisit", "assignedTo"],
+          required: ["assignedTo"],
           properties: {
+            customer: {
+              type: "string",
+              description: "Customer ID",
+              example: "665c2f8a9b12345678901230",
+              nullable: true,
+            },
+
             dailyVisit: {
               type: "string",
               description: "Daily Visit ID",
               example: "665c2f8a9b12345678901234",
+              nullable: true,
             },
 
             assignedTo: {
@@ -954,7 +962,14 @@ const swaggerOptions: swaggerJSDoc.Options = {
 
             followUpStatus: {
               type: "string",
-              enum: ["Pending", "In Progress", "Completed", "Cancelled"],
+              enum: [
+                "Pending",
+                "In Progress",
+                "Completed",
+                "Cancelled",
+                "Assigned",
+                
+              ],
               default: "Pending",
               example: "Pending",
             },
@@ -970,16 +985,31 @@ const swaggerOptions: swaggerJSDoc.Options = {
         UpdateFollowUpCallRequest: {
           type: "object",
           properties: {
+            customer: {
+              type: "string",
+              description: "Customer ID",
+              example: "665c2f8a9b12345678901230",
+              nullable: true,
+            },
+
             dailyVisit: {
               type: "string",
               description: "Daily Visit ID",
               example: "665c2f8a9b12345678901234",
+              nullable: true,
             },
 
             assignedTo: {
               type: "string",
               description: "Assigned employee ID",
               example: "665c2f8a9b12345678901235",
+            },
+
+            customerVisitAssignedTo: {
+              type: "string",
+              description: "User ID assigned to the customer visit",
+              example: "665c2f8a9b12345678901236",
+              nullable: true,
             },
 
             instructionNote: {
@@ -989,8 +1019,27 @@ const swaggerOptions: swaggerJSDoc.Options = {
 
             followUpStatus: {
               type: "string",
-              enum: ["Pending", "In Progress", "Completed", "Cancelled"],
+              enum: [
+                "Pending",
+                "In Progress",
+                "Completed",
+                "Cancelled",
+                "Assigned",
+              ],
               example: "In Progress",
+            },
+
+            callOutcome: {
+              type: "string",
+              enum: [
+                "Interested",
+                "Will confirm later",
+                "Shipment planned",
+                "Not interested",
+                "No answer – retry",
+              ],
+              nullable: true,
+              example: "Shipment planned",
             },
 
             assignedDate: {
@@ -1005,14 +1054,13 @@ const swaggerOptions: swaggerJSDoc.Options = {
             },
           },
         },
-
         UpdateFollowUpCallStatusRequest: {
           type: "object",
           required: ["followUpStatus"],
           properties: {
             followUpStatus: {
               type: "string",
-              enum: ["Pending", "In Progress", "Completed", "Cancelled"],
+              enum: ["Pending", "In Progress", "Completed", "Cancelled", "Assigned"],
               example: "Completed",
             },
           },

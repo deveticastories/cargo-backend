@@ -2,7 +2,7 @@
 import mongoose from "mongoose";
 import DailyExpense, {
   DailyExpenseDocument,
-} from "../../models/dailyExpenseModel.js";
+} from "../../models/dailyExpenseModel";
 
 export const create = async (
   data: Partial<DailyExpenseDocument>,
