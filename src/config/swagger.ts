@@ -604,6 +604,264 @@ const swaggerOptions: swaggerJSDoc.Options = {
         },
 
 
+        DailyVisit: {
+          type: "object",
+          properties: {
+            _id: {
+              type: "string",
+              example: "665c2f8a9b12345678901234",
+            },
+
+            date: {
+              type: "string",
+              format: "date-time",
+              example: "2026-12-04T09:00:00.000Z",
+            },
+
+            salesman: {
+              type: "string",
+              description: "Salesman User ID",
+              example: "665c2f8a9b12345678901235",
+            },
+
+            country: {
+              type: "string",
+              description: "Country ID",
+              example: "665c2f8a9b12345678901236",
+            },
+
+            location: {
+              type: "string",
+              example: "Dubai, UAE",
+            },
+
+            leadName: {
+              type: "string",
+              example: "ABC Trading LLC",
+            },
+
+            businessCategory: {
+              type: "string",
+              enum: [
+                "Garments",
+                "Electronics",
+                "Spices & Food",
+                "Auto Parts",
+                "Machinery",
+                "Pharma",
+                "Handicrafts",
+                "Other",
+              ],
+              example: "Garments",
+            },
+
+            shipmentCategory: {
+              type: "string",
+              enum: ["AIR", "SEA"],
+              example: "SEA",
+            },
+
+            positionPossibility: {
+              type: "string",
+              enum: [
+                "New Enquiry",
+                "Quoted",
+                "Negotiation",
+                "Likely to Close",
+                "Won",
+                "Lost",
+              ],
+              example: "Negotiation",
+            },
+
+            followUpPriority: {
+              type: "string",
+              enum: ["Low", "Medium", "High"],
+              example: "High",
+            },
+
+            status: {
+              type: "boolean",
+              example: true,
+            },
+
+            isDeleted: {
+              type: "boolean",
+              example: false,
+            },
+
+            deletedAt: {
+              type: "string",
+              format: "date-time",
+              nullable: true,
+            },
+
+            createdAt: {
+              type: "string",
+              format: "date-time",
+            },
+
+            updatedAt: {
+              type: "string",
+              format: "date-time",
+            },
+          },
+        },
+
+        CreateDailyVisitRequest: {
+          type: "object",
+          required: [
+            "salesman",
+            "country",
+            "location",
+            "leadName",
+            "businessCategory",
+            "shipmentCategory",
+          ],
+          properties: {
+            date: {
+              type: "string",
+              format: "date-time",
+              example: "2026-12-04T09:00:00.000Z",
+            },
+
+            salesman: {
+              type: "string",
+              description: "Salesman User ID",
+              example: "665c2f8a9b12345678901235",
+            },
+
+            country: {
+              type: "string",
+              description: "Country ID",
+              example: "665c2f8a9b12345678901236",
+            },
+
+            location: {
+              type: "string",
+              example: "Dubai, UAE",
+            },
+
+            leadName: {
+              type: "string",
+              example: "ABC Trading LLC",
+            },
+
+            businessCategory: {
+              type: "string",
+              enum: [
+                "Garments",
+                "Electronics",
+                "Spices & Food",
+                "Auto Parts",
+                "Machinery",
+                "Pharma",
+                "Handicrafts",
+                "Other",
+              ],
+              example: "Garments",
+            },
+
+            shipmentCategory: {
+              type: "string",
+              enum: ["AIR", "SEA"],
+              example: "SEA",
+            },
+
+            positionPossibility: {
+              type: "string",
+              enum: [
+                "New Enquiry",
+                "Quoted",
+                "Negotiation",
+                "Likely to Close",
+                "Won",
+                "Lost",
+              ],
+              example: "New Enquiry",
+            },
+
+            followUpPriority: {
+              type: "string",
+              enum: ["Low", "Medium", "High"],
+              example: "Medium",
+            },
+          },
+        },
+
+        UpdateDailyVisitRequest: {
+          type: "object",
+          properties: {
+            date: {
+              type: "string",
+              format: "date-time",
+              example: "2026-12-04T09:00:00.000Z",
+            },
+
+            salesman: {
+              type: "string",
+              description: "Salesman User ID",
+              example: "665c2f8a9b12345678901235",
+            },
+
+            country: {
+              type: "string",
+              description: "Country ID",
+              example: "665c2f8a9b12345678901236",
+            },
+
+            location: {
+              type: "string",
+              example: "Dubai, UAE",
+            },
+
+            leadName: {
+              type: "string",
+              example: "ABC Trading LLC",
+            },
+
+            businessCategory: {
+              type: "string",
+              enum: [
+                "Garments",
+                "Electronics",
+                "Spices & Food",
+                "Auto Parts",
+                "Machinery",
+                "Pharma",
+                "Handicrafts",
+                "Other",
+              ],
+              example: "Electronics",
+            },
+
+            shipmentCategory: {
+              type: "string",
+              enum: ["AIR", "SEA"],
+              example: "AIR",
+            },
+
+            positionPossibility: {
+              type: "string",
+              enum: [
+                "New Enquiry",
+                "Quoted",
+                "Negotiation",
+                "Likely to Close",
+                "Won",
+                "Lost",
+              ],
+              example: "Quoted",
+            },
+
+            followUpPriority: {
+              type: "string",
+              enum: ["Low", "Medium", "High"],
+              example: "High",
+            },
+          },
+        },
+
         PickupAssign: {
           type: "object",
           properties: {

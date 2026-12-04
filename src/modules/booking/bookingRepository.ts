@@ -249,13 +249,17 @@ export const changePackingStatus = async (
 
 import BookingModel from "../../models/bookingModel";
 
-export const findAllBookingsOutsideUAE = () => {
+export const findAllBookingsOutsideUAE = async () => {
   return BookingModel.aggregate([
+    // 1. Find active bookings that are Stuffed
     {
       $match: {
         isDeleted: false,
+        stuffStatus: "Stuffed",
       },
     },
+
+    // 2. Join stuffing collection
     {
       $lookup: {
         from: "stuffings",
@@ -264,9 +268,13 @@ export const findAllBookingsOutsideUAE = () => {
         as: "stuffingDetails",
       },
     },
+
+    // 3. Unwind stuffing details
     {
       $unwind: "$stuffingDetails",
     },
+
+    // 4. Join container collection
     {
       $lookup: {
         from: "containers",
@@ -275,15 +283,20 @@ export const findAllBookingsOutsideUAE = () => {
         as: "containerDetails",
       },
     },
+
+    // 5. Unwind container details
     {
       $unwind: "$containerDetails",
     },
+
+    // 6. Only active containers
     {
       $match: {
-        "containerDetails.containerStatus": "Stuffed",
         "containerDetails.isDeleted": false,
       },
     },
+
+    // 7. Join receiver customer
     {
       $lookup: {
         from: "customers",
@@ -292,14 +305,21 @@ export const findAllBookingsOutsideUAE = () => {
         as: "receiverDetails",
       },
     },
+
+    // 8. Unwind receiver
     {
       $unwind: "$receiverDetails",
     },
+
+    // 9. Validate receiver
     {
       $match: {
         "receiverDetails.isDeleted": false,
+        "receiverDetails.customerType": "Receiver",
       },
     },
+
+    // 10. Join receiver country
     {
       $lookup: {
         from: "countries",
@@ -308,16 +328,22 @@ export const findAllBookingsOutsideUAE = () => {
         as: "receiverCountry",
       },
     },
+
+    // 11. Unwind country
     {
       $unwind: "$receiverCountry",
     },
+
+    // 12. Exclude UAE
     {
       $match: {
         "receiverCountry.name": {
-          $not: /^UAE$/i,
+          $not: /^UAE$|^United Arab Emirates$/i,
         },
       },
     },
+
+    // 13. Join sender customer
     {
       $lookup: {
         from: "customers",
@@ -326,12 +352,30 @@ export const findAllBookingsOutsideUAE = () => {
         as: "senderDetails",
       },
     },
+
+    // 14. Unwind sender (optional)
     {
       $unwind: {
         path: "$senderDetails",
         preserveNullAndEmptyArrays: true,
       },
     },
+
+    // 15. Validate sender when available
+    {
+      $match: {
+        $or: [
+          {
+            senderDetails: null,
+          },
+          {
+            "senderDetails.customerType": "Sender",
+          },
+        ],
+      },
+    },
+
+    // 16. Group by booking to avoid duplicates
     {
       $group: {
         _id: "$_id",
@@ -340,11 +384,15 @@ export const findAllBookingsOutsideUAE = () => {
         },
       },
     },
+
+    // 17. Restore booking document
     {
       $replaceRoot: {
         newRoot: "$booking",
       },
     },
+
+    // 18. Sort newest first
     {
       $sort: {
         date: -1,

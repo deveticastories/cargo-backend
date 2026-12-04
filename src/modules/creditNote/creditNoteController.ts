@@ -18,8 +18,9 @@ export const createCreditNote = async (
       return;
     }
 
-    const { amount, description } = req.body;
+    const { amount, description, assigned } = req.body;
 
+    // Validate amount
     if (
       amount === undefined ||
       amount === null ||
@@ -34,10 +35,26 @@ export const createCreditNote = async (
       return;
     }
 
+    // Validate assigned
+    const validAssigned = ["Our Pickup Boy", "Other"];
+
+    if (
+      assigned !== undefined &&
+      !validAssigned.includes(assigned)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid assigned value. Allowed values: Our Pickup Boy, Other",
+      });
+      return;
+    }
+
+    // Create credit note
     const creditNote = await creditNoteService.createCreditNote(
       {
         amount: Number(amount),
         ...(description !== undefined && { description }),
+        ...(assigned !== undefined && { assigned }),
       },
       req.userId,
     );
