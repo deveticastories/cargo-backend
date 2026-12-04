@@ -5,9 +5,7 @@ import CreditNote from "../../models/creditNoteModel.js";
 import DailyExpense from "../../models/dailyExpenseModel.js";
 
 export const updatePettyCashBalance = async () => {
-  let pettyCash = await PettyCash.findOne({
-    isDeleted: false,
-  });
+  let pettyCash = await PettyCash.findOne({ isDeleted: false });
 
   if (!pettyCash) {
     pettyCash = new PettyCash({
@@ -17,7 +15,13 @@ export const updatePettyCashBalance = async () => {
   }
 
   const creditNotes = await CreditNote.aggregate([
-    { $match: { isDeleted: false } },
+    {
+      $match: {
+        isDeleted: false,
+        status: true,
+        assigned: "Our Pickup Boy",
+      },
+    },
     {
       $group: {
         _id: null,
@@ -27,7 +31,11 @@ export const updatePettyCashBalance = async () => {
   ]);
 
   const expenses = await DailyExpense.aggregate([
-    { $match: { isDeleted: false } },
+    {
+      $match: {
+        isDeleted: false,
+      },
+    },
     {
       $group: {
         _id: null,
@@ -40,14 +48,13 @@ export const updatePettyCashBalance = async () => {
   const totalExpenses = expenses[0]?.total ?? 0;
 
   pettyCash.pettyCashBalance = totalCreditNotes;
-
-  pettyCash.balanceAfterExpenses =
-    totalCreditNotes - totalExpenses;
+  pettyCash.balanceAfterExpenses = totalCreditNotes - totalExpenses;
 
   await pettyCash.save();
 
   return pettyCash;
 };
+
 
 export const createOpeningPettyCash = async (
   openingBalance: number,

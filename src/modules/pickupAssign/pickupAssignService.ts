@@ -287,6 +287,10 @@ export const updatePaymentStatus = async (
       throw new Error("Pickup assignment not found");
     }
 
+    if (!["Unpaid", "Paid"].includes(paymentStatus)) {
+      throw new Error("Invalid payment status");
+    }
+
     if (pickupAssign.paymentStatus === "Paid") {
       if (paymentStatus === "Unpaid") {
         throw new Error(
@@ -297,7 +301,7 @@ export const updatePaymentStatus = async (
       return pickupAssign;
     }
 
-    if (paymentStatus === "Paid" && userRole === "Pickup") {
+    if (paymentStatus === "Paid") {
       const amount = Number(pickupAssign.amount);
 
       if (!Number.isFinite(amount) || amount <= 0) {
@@ -306,40 +310,46 @@ export const updatePaymentStatus = async (
 
       const referenceId = new mongoose.Types.ObjectId(id);
 
-      const existingExpense =
-        await dailyExpenseRepository.findByReference(referenceId);
+      // Pickup role: Deduct from petty cash
+      if (userRole === "Pickup") {
+        const existingExpense =
+          await dailyExpenseRepository.findByReference(referenceId);
 
-      if (existingExpense) {
-        throw new Error(
-          "Petty cash already deducted for this pickup assignment",
-        );
+        if (existingExpense) {
+          throw new Error(
+            "Petty cash already deducted for this pickup assignment",
+          );
+        }
+
+        const pettyCash = await PettyCashModel.findOne({
+          isDeleted: false,
+        });
+
+        if (!pettyCash) {
+          throw new Error("Petty Cash record not found");
+        }
+
+        if (pettyCash.balanceAfterExpenses < amount) {
+          throw new Error("Insufficient petty cash balance");
+        }
+
+        await dailyExpenseRepository.create({
+          date: new Date(),
+          expenseType: "Pickup Assignment",
+          paymentType: "Cash",
+          amount,
+          description: `Petty cash deducted for pickup assignment ${id}`,
+          referenceType: "PickupAssign",
+          referenceId,
+          createdBy: new mongoose.Types.ObjectId(updatedBy),
+          updatedBy: new mongoose.Types.ObjectId(updatedBy),
+        });
+
+        // Recalculate petty cash balance
+        await updatePettyCashBalance();
       }
 
-      const pettyCash = await PettyCashModel.findOne({
-        isDeleted: false,
-      });
-
-      if (!pettyCash) {
-        throw new Error("Petty Cash record not found");
-      }
-
-      if (pettyCash.balanceAfterExpenses < amount) {
-        throw new Error("Insufficient petty cash balance");
-      }
-
-      await dailyExpenseRepository.create({
-        date: new Date(),
-        expenseType: "Pickup Assignment",
-        paymentType: "Cash",
-        amount,
-        description: `Petty cash deducted for pickup assignment ${id}`,
-        referenceType: "PickupAssign",
-        referenceId,
-        createdBy: new mongoose.Types.ObjectId(updatedBy),
-        updatedBy: new mongoose.Types.ObjectId(updatedBy),
-      });
-
-      await updatePettyCashBalance();
+      // Other roles: No petty cash deduction
     }
 
     const updatedPickupAssign =
@@ -357,7 +367,11 @@ export const updatePaymentStatus = async (
 
     return updatedPickupAssign;
   } catch (error: any) {
-    console.error("Update payment status error:", error.message);
+    console.error(
+      "Update payment status error:",
+      error.message,
+    );
+
     throw error;
   }
 };
