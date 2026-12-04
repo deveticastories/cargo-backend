@@ -268,7 +268,6 @@ export const updatePaymentStatus = async (
     const { id } = req.params;
     const { paymentStatus } = req.body;
 
-    console.log("\n========== UPDATE PAYMENT STATUS CONTROLLER ==========");
 
     console.log("User ID:", req.userId);
     console.log("Role:", req.role);
@@ -309,7 +308,6 @@ export const updatePaymentStatus = async (
         });
     }
 
-    console.log("Passing role to service:", userRole);
 
     try {
         const result = await pickupAssignService.updatePaymentStatus(

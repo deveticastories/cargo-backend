@@ -861,7 +861,162 @@ const swaggerOptions: swaggerJSDoc.Options = {
             },
           },
         },
+        FollowUpCall: {
+          type: "object",
+          properties: {
+            _id: {
+              type: "string",
+              example: "665c2f8a9b12345678901234",
+            },
 
+            dailyVisit: {
+              $ref: "#/components/schemas/DailyVisit",
+            },
+
+            assignedTo: {
+              type: "string",
+              description: "Assigned employee ID",
+              example: "665c2f8a9b12345678901235",
+            },
+
+            instructionNote: {
+              type: "string",
+              example: "Contact customer regarding the quotation.",
+            },
+
+            followUpStatus: {
+              type: "string",
+              enum: ["Pending", "In Progress", "Completed", "Cancelled"],
+              example: "Pending",
+            },
+
+            assignedDate: {
+              type: "string",
+              format: "date-time",
+              example: "2026-12-04T09:00:00.000Z",
+            },
+
+            completedDate: {
+              type: "string",
+              format: "date-time",
+              nullable: true,
+              example: "2026-12-05T10:30:00.000Z",
+            },
+
+            status: {
+              type: "boolean",
+              example: true,
+            },
+
+            isDeleted: {
+              type: "boolean",
+              example: false,
+            },
+
+            deletedAt: {
+              type: "string",
+              format: "date-time",
+              nullable: true,
+            },
+
+            createdAt: {
+              type: "string",
+              format: "date-time",
+            },
+
+            updatedAt: {
+              type: "string",
+              format: "date-time",
+            },
+          },
+        },
+
+        CreateFollowUpCallRequest: {
+          type: "object",
+          required: ["dailyVisit", "assignedTo"],
+          properties: {
+            dailyVisit: {
+              type: "string",
+              description: "Daily Visit ID",
+              example: "665c2f8a9b12345678901234",
+            },
+
+            assignedTo: {
+              type: "string",
+              description: "Assigned employee ID",
+              example: "665c2f8a9b12345678901235",
+            },
+
+            instructionNote: {
+              type: "string",
+              example: "Contact customer regarding the quotation.",
+            },
+
+            followUpStatus: {
+              type: "string",
+              enum: ["Pending", "In Progress", "Completed", "Cancelled"],
+              default: "Pending",
+              example: "Pending",
+            },
+
+            assignedDate: {
+              type: "string",
+              format: "date-time",
+              example: "2026-12-04T09:00:00.000Z",
+            },
+          },
+        },
+
+        UpdateFollowUpCallRequest: {
+          type: "object",
+          properties: {
+            dailyVisit: {
+              type: "string",
+              description: "Daily Visit ID",
+              example: "665c2f8a9b12345678901234",
+            },
+
+            assignedTo: {
+              type: "string",
+              description: "Assigned employee ID",
+              example: "665c2f8a9b12345678901235",
+            },
+
+            instructionNote: {
+              type: "string",
+              example: "Call customer again regarding the quotation.",
+            },
+
+            followUpStatus: {
+              type: "string",
+              enum: ["Pending", "In Progress", "Completed", "Cancelled"],
+              example: "In Progress",
+            },
+
+            assignedDate: {
+              type: "string",
+              format: "date-time",
+            },
+
+            completedDate: {
+              type: "string",
+              format: "date-time",
+              nullable: true,
+            },
+          },
+        },
+
+        UpdateFollowUpCallStatusRequest: {
+          type: "object",
+          required: ["followUpStatus"],
+          properties: {
+            followUpStatus: {
+              type: "string",
+              enum: ["Pending", "In Progress", "Completed", "Cancelled"],
+              example: "Completed",
+            },
+          },
+        },
         PickupAssign: {
           type: "object",
           properties: {

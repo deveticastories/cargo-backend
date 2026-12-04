@@ -25,17 +25,18 @@ export const createCreditNote = async (
 };
 
 export const getAllCreditNotes = async () => {
-  const creditNotes = await creditNoteRepository.getAllCreditNotes();
+  // Get all credit notes
+  const creditNotes =
+    await creditNoteRepository.getAllCreditNotes();
 
-  const pettyCash = await PettyCash.findOne({
-    isDeleted: false,
-  }).select("pettyCashBalance balanceAfterExpenses");
+  // Recalculate petty cash balance
+  const pettyCash = await updatePettyCashBalance();
 
   return {
     totalCreditNotes: creditNotes.length,
     creditNoteList: creditNotes,
-    pettyCashBalance: pettyCash?.pettyCashBalance ?? 0,
-    balanceAfterExpenses: pettyCash?.balanceAfterExpenses ?? 0,
+    pettyCashBalance: pettyCash.pettyCashBalance,
+    balanceAfterExpenses: pettyCash.balanceAfterExpenses,
   };
 };
 
