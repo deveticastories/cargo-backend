@@ -4,7 +4,6 @@ import {
   DailyExpenseDocument,
 } from "../../models/dailyExpenseModel.js";
 import * as dailyExpenseRepository from "./dailyExpenseRepository.js";
-import { withTransaction } from "../../utils/withTransaction.js";
 import {
   updatePettyCashBalance,
 } from "../pettyCash/pettyCashService.js";
@@ -48,7 +47,7 @@ export const updateDailyExpense = async (
         ...expenseData,
         updatedBy,
       },
-    );
+    ); 
 
     if (!expense) {
       throw new Error("Daily expense not found");

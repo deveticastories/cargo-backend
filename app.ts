@@ -35,6 +35,7 @@ import whatsappGroupRoutes from "./src/modules/whatsappGroup/whatsappGroupRoutes
 import whatsappMessageRoutes from "./src/modules/whatsppMessage/whatsappMessageRoutes";
 import deliveryAssignRoutes from "./src/modules/deliveryAssign/deliveryAssignRoutes";
 import swaggerSpec from "./src/config/swagger.js";
+import crmRoutes from "./src/modules/crm/crmRoutes";
 
 
 
@@ -81,4 +82,5 @@ app.use("/api/units", unitRoutes);
 app.use("/api/whatsapp-groups",whatsappGroupRoutes);
 app.use("/api/whatsapp-messages",whatsappMessageRoutes);
 app.use("/api/delivery-assigns",deliveryAssignRoutes);
+app.use("/api/crm", crmRoutes);
 export default app;
