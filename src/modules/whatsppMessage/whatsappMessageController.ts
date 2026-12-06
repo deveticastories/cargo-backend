@@ -1,4 +1,6 @@
+
 import { Response, Request } from "express";
+import mongoose from "mongoose";
 import twilio from "twilio";
 import * as whatsappMessageService from "./whatsappMessageService";
 import { RequestWithAuthData } from "../../@types/express";
@@ -18,18 +20,74 @@ export const sendWhatsAppMessage = async (
             return;
         }
 
-        const { groupIds, message } = req.body;
+        const {
+            groupIds,
+            templateSid,
+            contentVariables,
+        } = req.body;
+
+        if (!Array.isArray(groupIds) || groupIds.length === 0) {
+            res.status(statusCode.BAD_REQUEST).json({
+                success: false,
+                message: "Please select at least one WhatsApp group",
+            });
+            return;
+        }
+
+        if (
+            !groupIds.every(
+                (id: unknown) =>
+                    typeof id === "string" &&
+                    mongoose.Types.ObjectId.isValid(id),
+            )
+        ) {
+            res.status(statusCode.BAD_REQUEST).json({
+                success: false,
+                message: "Invalid WhatsApp group ID",
+            });
+            return;
+        }
+
+        if (
+            typeof templateSid !== "string" ||
+            !/^HX[a-fA-F0-9]{32}$/.test(templateSid.trim())
+        ) {
+            res.status(statusCode.BAD_REQUEST).json({
+                success: false,
+                message: "A valid WhatsApp template SID is required",
+            });
+            return;
+        }
+
+        if (
+            contentVariables !== undefined &&
+            (
+                typeof contentVariables !== "object" ||
+                contentVariables === null ||
+                Array.isArray(contentVariables) ||
+                !Object.values(contentVariables).every(
+                    (value) => typeof value === "string",
+                )
+            )
+        ) {
+            res.status(statusCode.BAD_REQUEST).json({
+                success: false,
+                message: "Content variables must be an object containing string values",
+            });
+            return;
+        }
 
         const campaign =
             await whatsappMessageService.sendWhatsAppMessage(
                 groupIds,
-                message,
+                templateSid.trim(),
                 req.userId,
+                contentVariables as Record<string, string> | undefined,
             );
 
         res.status(statusCode.OK).json({
             success: true,
-            message: "WhatsApp messages sent successfully",
+            message: "WhatsApp campaign processed successfully",
             data: campaign,
         });
     } catch (error: unknown) {
@@ -72,6 +130,13 @@ export const getWhatsAppMessageHistory = async (
             data: campaigns,
         });
     } catch (error: unknown) {
+        logger.error("Get WhatsApp message history error", {
+            error:
+                error instanceof Error
+                    ? error.message
+                    : "Unknown error",
+        });
+
         res.status(statusCode.INTERNAL_SERVER_ERROR).json({
             success: false,
             message:
@@ -97,6 +162,14 @@ export const getWhatsAppMessageById = async (
 
         const id = String(req.params.id);
 
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            res.status(statusCode.BAD_REQUEST).json({
+                success: false,
+                message: "Invalid WhatsApp campaign ID",
+            });
+            return;
+        }
+
         const campaign =
             await whatsappMessageService.getWhatsAppMessageById(id);
 
@@ -114,7 +187,14 @@ export const getWhatsAppMessageById = async (
             data: campaign,
         });
     } catch (error: unknown) {
-        res.status(statusCode.BAD_REQUEST).json({
+        logger.error("Get WhatsApp campaign error", {
+            error:
+                error instanceof Error
+                    ? error.message
+                    : "Unknown error",
+        });
+
+        res.status(statusCode.INTERNAL_SERVER_ERROR).json({
             success: false,
             message:
                 error instanceof Error
@@ -130,16 +210,19 @@ export const whatsappStatusCallback = async (
 ): Promise<void> => {
     try {
         const authToken = process.env.TWILIO_AUTH_TOKEN;
-        const signature = req.headers["x-twilio-signature"] as
-            | string
-            | undefined;
+        const signature = req.headers["x-twilio-signature"];
+        const webhookUrl = process.env.TWILIO_STATUS_CALLBACK_URL;
 
-        if (!authToken || !signature) {
+        if (
+            !authToken ||
+            !signature ||
+            typeof signature !== "string" ||
+            !webhookUrl
+        ) {
+            logger.warn("Twilio callback configuration missing");
             res.sendStatus(403);
             return;
         }
-
-        const webhookUrl = `${req.protocol}://${req.get("host")}${req.originalUrl}`;
 
         const isValid = twilio.validateRequest(
             authToken,
@@ -149,6 +232,7 @@ export const whatsappStatusCallback = async (
         );
 
         if (!isValid) {
+            logger.warn("Invalid Twilio callback signature");
             res.sendStatus(403);
             return;
         }
@@ -160,7 +244,17 @@ export const whatsappStatusCallback = async (
             ErrorCode,
         } = req.body;
 
-        if (!MessageSid || !MessageStatus) {
+        logger.info("Twilio WhatsApp callback received", {
+            messageSid: MessageSid,
+            messageStatus: MessageStatus,
+            errorCode: ErrorCode,
+            errorMessage: ErrorMessage,
+        });
+
+        if (
+            typeof MessageSid !== "string" ||
+            typeof MessageStatus !== "string"
+        ) {
             res.sendStatus(400);
             return;
         }
@@ -169,7 +263,9 @@ export const whatsappStatusCallback = async (
             MessageSid,
             MessageStatus,
             ErrorMessage ||
-            (ErrorCode ? `Twilio error code: ${ErrorCode}` : undefined),
+                (ErrorCode
+                    ? `Twilio error code: ${ErrorCode}`
+                    : undefined),
         );
 
         res.sendStatus(200);
@@ -182,5 +278,33 @@ export const whatsappStatusCallback = async (
         });
 
         res.sendStatus(500);
+    }
+};
+
+export const getApprovedWhatsAppTemplates = async (
+    req: Request,
+    res: Response,
+): Promise<void> => {
+    try {
+        const result =
+            await whatsappMessageService.getApprovedWhatsAppTemplates();
+
+        res.status(statusCode.OK).json({
+            success: true,
+            message: "Approved WhatsApp templates fetched successfully",
+            data: result,
+        });
+    } catch (error: unknown) {
+        logger.error("Failed to fetch WhatsApp templates", {
+            error:
+                error instanceof Error
+                    ? error.message
+                    : "Unknown error",
+        });
+
+        res.status(statusCode.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Failed to fetch WhatsApp templates",
+        });
     }
 };

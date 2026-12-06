@@ -1,33 +1,47 @@
+
 import mongoose from "mongoose";
 import { WhatsAppGroupsDocument } from "../../models/whatsappGroupModel";
 import logger from "../../utils/logger";
 import * as whatsappGroupsRepository from "./whatsappGroupRepository";
+import { normalizePhoneNumbers } from "../../utils/phoneNumber";
+
 
 export const createWhatsAppGroup = async (
     groupData: Partial<WhatsAppGroupsDocument>,
 ): Promise<WhatsAppGroupsDocument> => {
     try {
-        logger.info("Creating WhatsApp group", { groupData });
+        if (!groupData.name?.trim()) {
+            throw new Error("WhatsApp group name is required");
+        }
+
+        const mobilenumbers = normalizePhoneNumbers(
+            groupData.mobilenumbers || [],
+        );
 
         const group = await whatsappGroupsRepository.create({
             ...groupData,
-            mobilenumbers: groupData.mobilenumbers?.map(
-                (number) => number.trim(),
-            ) || [],
+            name: groupData.name.trim(),
+            mobilenumbers,
         });
 
         logger.info("WhatsApp group created successfully", {
             groupId: group._id,
+            totalNumbers: mobilenumbers.length,
         });
 
         return group;
-    } catch (error: any) {
+    } catch (error: unknown) {
         logger.error("Error creating WhatsApp group", {
-            error: error?.message,
+            error:
+                error instanceof Error
+                    ? error.message
+                    : "Unknown error",
         });
 
         throw new Error(
-            error?.message || "Failed to create WhatsApp group",
+            error instanceof Error
+                ? error.message
+                : "Failed to create WhatsApp group",
         );
     }
 };
@@ -41,14 +55,19 @@ export const getWhatsAppGroupById = async (
         }
 
         return await whatsappGroupsRepository.findById(id);
-    } catch (error: any) {
+    } catch (error: unknown) {
         logger.error("Error getting WhatsApp group", {
             groupId: id,
-            error: error?.message,
+            error:
+                error instanceof Error
+                    ? error.message
+                    : "Unknown error",
         });
 
         throw new Error(
-            error?.message || "Failed to get WhatsApp group",
+            error instanceof Error
+                ? error.message
+                : "Failed to get WhatsApp group",
         );
     }
 };
@@ -58,13 +77,18 @@ export const getAllWhatsAppGroups = async (): Promise<
 > => {
     try {
         return await whatsappGroupsRepository.getAllWhatsAppGroups();
-    } catch (error: any) {
+    } catch (error: unknown) {
         logger.error("Error getting WhatsApp groups", {
-            error: error?.message,
+            error:
+                error instanceof Error
+                    ? error.message
+                    : "Unknown error",
         });
 
         throw new Error(
-            error?.message || "Failed to get WhatsApp groups",
+            error instanceof Error
+                ? error.message
+                : "Failed to get WhatsApp groups",
         );
     }
 };
@@ -84,12 +108,13 @@ export const editWhatsAppGroup = async (
 
         const updatedData = {
             ...updateData,
-            addNumbers: updateData.addNumbers?.map((number) =>
-                number.trim(),
-            ),
-            removeNumbers: updateData.removeNumbers?.map((number) =>
-                number.trim(),
-            ),
+            name: updateData.name?.trim(),
+            addNumbers: updateData.addNumbers
+                ? normalizePhoneNumbers(updateData.addNumbers)
+                : undefined,
+            removeNumbers: updateData.removeNumbers
+                ? normalizePhoneNumbers(updateData.removeNumbers)
+                : undefined,
         };
 
         const updatedGroup =
@@ -103,14 +128,19 @@ export const editWhatsAppGroup = async (
         }
 
         return updatedGroup;
-    } catch (error: any) {
+    } catch (error: unknown) {
         logger.error("Error updating WhatsApp group", {
             groupId: id,
-            error: error?.message,
+            error:
+                error instanceof Error
+                    ? error.message
+                    : "Unknown error",
         });
 
         throw new Error(
-            error?.message || "Failed to update WhatsApp group",
+            error instanceof Error
+                ? error.message
+                : "Failed to update WhatsApp group",
         );
     }
 };
@@ -131,14 +161,19 @@ export const deleteWhatsAppGroup = async (
         }
 
         return deletedGroup;
-    } catch (error: any) {
+    } catch (error: unknown) {
         logger.error("Error deleting WhatsApp group", {
             groupId: id,
-            error: error?.message,
+            error:
+                error instanceof Error
+                    ? error.message
+                    : "Unknown error",
         });
 
         throw new Error(
-            error?.message || "Failed to delete WhatsApp group",
+            error instanceof Error
+                ? error.message
+                : "Failed to delete WhatsApp group",
         );
     }
 };

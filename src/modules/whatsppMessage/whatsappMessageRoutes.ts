@@ -45,9 +45,9 @@ const router = Router();
  *             type: string
  *           example:
  *             - "674abc123456789012345678"
- *         message:
+ *         templateSid:
  *           type: string
- *           example: "Happy Onam!"
+ *           example: "HX76ba8d2c35f1e63cd561a583a40408c1"
  *         totalRecipients:
  *           type: number
  *           example: 100
@@ -70,7 +70,7 @@ const router = Router();
  *       type: object
  *       required:
  *         - groupIds
- *         - message
+ *         - templateSid
  *       properties:
  *         groupIds:
  *           type: array
@@ -79,9 +79,45 @@ const router = Router();
  *           example:
  *             - "674abc123456789012345678"
  *             - "674abc123456789012345679"
+ *         templateSid:
+ *           type: string
+ *           example: "HX76ba8d2c35f1e63cd561a583a40408c1"
+ *
+ *     WhatsAppTemplate:
+ *       type: object
+ *       properties:
+ *         templateSid:
+ *           type: string
+ *           example: "HX76ba8d2c35f1e63cd561a583a40408c1"
+ *         templateName:
+ *           type: string
+ *           example: "introlines_christmas_greeting"
+ *         language:
+ *           type: string
+ *           example: "en"
+ *         contentTypes:
+ *           type: array
+ *           items:
+ *             type: string
+ *           example:
+ *             - "whatsapp/card"
+ *         approvalStatus:
+ *           type: string
+ *           example: "Approved"
+ *
+ *     WhatsAppTemplateResponse:
+ *       type: object
+ *       properties:
+ *         success:
+ *           type: boolean
+ *           example: true
  *         message:
  *           type: string
- *           example: "Happy Onam! Wishing you and your family happiness."
+ *           example: "Approved WhatsApp templates fetched successfully"
+ *         data:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/WhatsAppTemplate'
  *
  *     WhatsAppMessageResponse:
  *       type: object
@@ -91,7 +127,7 @@ const router = Router();
  *           example: true
  *         message:
  *           type: string
- *           example: "WhatsApp message sent successfully"
+ *           example: "WhatsApp campaign processed successfully"
  *         data:
  *           $ref: '#/components/schemas/WhatsAppMessage'
  *
@@ -112,9 +148,35 @@ const router = Router();
 
 /**
  * @swagger
+ * /api/whatsapp-messages/templates:
+ *   get:
+ *     summary: Get approved WhatsApp templates from Twilio
+ *     tags: [WhatsApp Messages]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Approved WhatsApp templates fetched successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/WhatsAppTemplateResponse'
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Failed to fetch WhatsApp templates
+ */
+router.get(
+    "/templates",
+    verifyToken,
+    whatsappMessageController.getApprovedWhatsAppTemplates,
+);
+
+/**
+ * @swagger
  * /api/whatsapp-messages/send:
  *   post:
- *     summary: Send WhatsApp bulk message
+ *     summary: Send WhatsApp bulk campaign using an approved Twilio template
  *     tags: [WhatsApp Messages]
  *     security:
  *       - bearerAuth: []
@@ -126,7 +188,7 @@ const router = Router();
  *             $ref: '#/components/schemas/SendWhatsAppMessageRequest'
  *     responses:
  *       200:
- *         description: WhatsApp messages processed successfully
+ *         description: WhatsApp campaign processed successfully
  *         content:
  *           application/json:
  *             schema:
@@ -168,41 +230,6 @@ router.get(
 
 /**
  * @swagger
- * /api/whatsapp-messages/{id}:
- *   get:
- *     summary: Get WhatsApp campaign details
- *     tags: [WhatsApp Messages]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *         description: WhatsApp campaign ID
- *     responses:
- *       200:
- *         description: WhatsApp campaign fetched successfully
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/WhatsAppMessageResponse'
- *       400:
- *         description: Invalid campaign ID
- *       401:
- *         description: Unauthorized
- *       404:
- *         description: WhatsApp campaign not found
- */
-router.get(
-    "/:id",
-    verifyToken,
-    whatsappMessageController.getWhatsAppMessageById,
-);
-
-/**
- * @swagger
  * /api/whatsapp-messages/status:
  *   post:
  *     summary: Twilio WhatsApp delivery status callback
@@ -240,6 +267,41 @@ router.get(
 router.post(
     "/status",
     whatsappMessageController.whatsappStatusCallback,
+);
+
+/**
+ * @swagger
+ * /api/whatsapp-messages/{id}:
+ *   get:
+ *     summary: Get WhatsApp campaign details
+ *     tags: [WhatsApp Messages]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: WhatsApp campaign ID
+ *     responses:
+ *       200:
+ *         description: WhatsApp campaign fetched successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/WhatsAppMessageResponse'
+ *       400:
+ *         description: Invalid campaign ID
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: WhatsApp campaign not found
+ */
+router.get(
+    "/:id",
+    verifyToken,
+    whatsappMessageController.getWhatsAppMessageById,
 );
 
 export default router;

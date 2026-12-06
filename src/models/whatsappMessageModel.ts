@@ -1,3 +1,4 @@
+
 import mongoose, { Schema, Document } from "mongoose";
 import { BaseDocument, BaseSchema } from "./baseModel";
 
@@ -18,7 +19,7 @@ export interface WhatsAppRecipient {
 
 export interface WhatsAppMessage extends BaseDocument {
     groupIds: mongoose.Types.ObjectId[];
-    message: string;
+    templateSid: string;
     totalRecipients: number;
     sentCount: number;
     failedCount: number;
@@ -68,7 +69,7 @@ const WhatsAppMessageSchema: Schema<WhatsAppMessage> = new Schema({
         ref: "WhatsAppGroups",
         required: true,
     }],
-    message: {
+    templateSid: {
         type: String,
         required: true,
         trim: true,
