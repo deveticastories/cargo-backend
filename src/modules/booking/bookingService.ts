@@ -22,8 +22,9 @@ export const createBooking = async (
     let nextNumber = 1;
 
     if (lastBooking?.bookingId) {
+      // Strip any letter prefix, so numbering carries on from older "BKG-" IDs too.
       const lastNumber = parseInt(
-        lastBooking.bookingId.replace("BKG-", ""),
+        lastBooking.bookingId.replace(/^[A-Z]+-/, ""),
         10,
       );
 
@@ -32,7 +33,7 @@ export const createBooking = async (
       }
     }
 
-    const bookingId = `BKG-${String(nextNumber).padStart(4, "0")}`;
+    const bookingId = `INT-${String(nextNumber).padStart(4, "0")}`;
 
     const bundleCount = bookingData.bundleCount ?? 0;
 

@@ -144,8 +144,9 @@ export const findByBookingId = async (
 export const getLastBooking = async (): Promise<BookingDocument | null> => {
   // Include soft-deleted records: they still hold their bookingId in the
   // unique index, so skipping them would reissue a taken ID (E11000).
+  // "INT-" is the current prefix; "BKG-" matches IDs issued before the rename.
   return Booking.findOne({
-    bookingId: /^BKG-\d+$/,
+    bookingId: /^(INT|BKG)-\d+$/,
   })
     .sort({ createdAt: -1 })
     .exec();

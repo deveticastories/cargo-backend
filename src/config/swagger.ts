@@ -1823,7 +1823,7 @@ const swaggerOptions: swaggerJSDoc.Options = {
 
             bookingId: {
               type: "string",
-              example: "BKG-0001",
+              example: "INT-0001",
             },
 
             sender: {
@@ -2557,7 +2557,7 @@ const swaggerOptions: swaggerJSDoc.Options = {
 
                 bookingId: {
                   type: "string",
-                  example: "BKG-0034",
+                  example: "INT-0034",
                 },
 
                 date: {
