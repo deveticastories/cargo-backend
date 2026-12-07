@@ -3,7 +3,7 @@ import { Response } from "express";
 import mongoose from "mongoose";
 
 import * as stuffingService from "./stuffingService.js";
-import { message } from "../../constants/responseMessage";
+import { message } from "../../constants/responseMessage.js";
 import { RequestWithAuthData } from "../../@types/express";
 
 export const createStuffing = async (

@@ -307,5 +307,5 @@ export const updateStuffStatus = async (
   }
 };
 export const getAllBookingsOutsideUAE = async () => {
-  return await bookingRepository.findAllBookingsOutsideUAE();
+  return await bookingRepository.findAllContainersStuffedOutsideUAE();
 };

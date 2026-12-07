@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import * as bookingService from "./bookingService.js";
-import { message } from "../../constants/responseMessage";
+import { message } from "../../constants/responseMessage.js";
 import { RequestWithAuthData } from "../../@types/express";
 
 export const createBooking = async (
@@ -77,14 +77,14 @@ export const getAllBookings = async (
   try {
     const result = await bookingService.getAllBookings(
       packingStatus as
-        | "Ready to Ship"
-        | "Repacking Required"
-        | undefined,
+      | "Ready to Ship"
+      | "Repacking Required"
+      | undefined,
 
       packageListStatus as
-        | "Added"
-        | "Pending"
-        | undefined,
+      | "Added"
+      | "Pending"
+      | undefined,
     );
 
     return res.status(200).json({
@@ -366,7 +366,7 @@ export const updateStuffStatus = async (
     });
   }
 
-  const allowedStatuses = ["Pending", "Stuffed" , "Ready to Stuff"];
+  const allowedStatuses = ["Pending", "Stuffed", "Ready to Stuff"];
 
   if (!allowedStatuses.includes(req.body.stuffStatus)) {
     return res.status(400).json({
