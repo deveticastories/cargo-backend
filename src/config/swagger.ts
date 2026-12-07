@@ -886,7 +886,7 @@ const swaggerOptions: swaggerJSDoc.Options = {
 
             followUpStatus: {
               type: "string",
-              enum: ["Pending", "In Progress", "Completed", "Cancelled"],
+              enum: ["Pending", "In Progress", "Completed", "Cancelled", "Assigned"],
               example: "Pending",
             },
 
@@ -933,12 +933,20 @@ const swaggerOptions: swaggerJSDoc.Options = {
 
         CreateFollowUpCallRequest: {
           type: "object",
-          required: ["dailyVisit", "assignedTo"],
+          required: ["assignedTo"],
           properties: {
+            customer: {
+              type: "string",
+              description: "Customer ID",
+              example: "665c2f8a9b12345678901230",
+              nullable: true,
+            },
+
             dailyVisit: {
               type: "string",
               description: "Daily Visit ID",
               example: "665c2f8a9b12345678901234",
+              nullable: true,
             },
 
             assignedTo: {
@@ -954,7 +962,14 @@ const swaggerOptions: swaggerJSDoc.Options = {
 
             followUpStatus: {
               type: "string",
-              enum: ["Pending", "In Progress", "Completed", "Cancelled"],
+              enum: [
+                "Pending",
+                "In Progress",
+                "Completed",
+                "Cancelled",
+                "Assigned",
+
+              ],
               default: "Pending",
               example: "Pending",
             },
@@ -970,16 +985,31 @@ const swaggerOptions: swaggerJSDoc.Options = {
         UpdateFollowUpCallRequest: {
           type: "object",
           properties: {
+            customer: {
+              type: "string",
+              description: "Customer ID",
+              example: "665c2f8a9b12345678901230",
+              nullable: true,
+            },
+
             dailyVisit: {
               type: "string",
               description: "Daily Visit ID",
               example: "665c2f8a9b12345678901234",
+              nullable: true,
             },
 
             assignedTo: {
               type: "string",
               description: "Assigned employee ID",
               example: "665c2f8a9b12345678901235",
+            },
+
+            customerVisitAssignedTo: {
+              type: "string",
+              description: "User ID assigned to the customer visit",
+              example: "665c2f8a9b12345678901236",
+              nullable: true,
             },
 
             instructionNote: {
@@ -989,8 +1019,27 @@ const swaggerOptions: swaggerJSDoc.Options = {
 
             followUpStatus: {
               type: "string",
-              enum: ["Pending", "In Progress", "Completed", "Cancelled"],
+              enum: [
+                "Pending",
+                "In Progress",
+                "Completed",
+                "Cancelled",
+                "Assigned",
+              ],
               example: "In Progress",
+            },
+
+            callOutcome: {
+              type: "string",
+              enum: [
+                "Interested",
+                "Will confirm later",
+                "Shipment planned",
+                "Not interested",
+                "No answer – retry",
+              ],
+              nullable: true,
+              example: "Shipment planned",
             },
 
             assignedDate: {
@@ -1005,18 +1054,217 @@ const swaggerOptions: swaggerJSDoc.Options = {
             },
           },
         },
-
         UpdateFollowUpCallStatusRequest: {
           type: "object",
           required: ["followUpStatus"],
           properties: {
             followUpStatus: {
               type: "string",
-              enum: ["Pending", "In Progress", "Completed", "Cancelled"],
+              enum: ["Pending", "In Progress", "Completed", "Cancelled", "Assigned"],
               example: "Completed",
             },
           },
         },
+
+        WhatsAppRecipient: {
+          type: "object",
+          properties: {
+            phoneNumber: {
+              type: "string",
+              example: "+919876543210",
+            },
+
+            deliveryStatus: {
+              type: "string",
+              enum: [
+                "Pending",
+                "Queued",
+                "Sending",
+                "Sent",
+                "Delivered",
+                "Read",
+                "Failed",
+                "Undelivered",
+              ],
+              example: "Delivered",
+            },
+
+            messageSid: {
+              type: "string",
+              nullable: true,
+              example: "SM123456789abcdef",
+            },
+
+            errorMessage: {
+              type: "string",
+              nullable: true,
+              example: "Invalid WhatsApp number",
+            },
+          },
+        },
+
+
+        WhatsAppMessage: {
+          type: "object",
+          properties: {
+            _id: {
+              type: "string",
+              example: "674abc123456789012345680",
+            },
+
+            groupIds: {
+              type: "array",
+              items: {
+                type: "string",
+              },
+              example: [
+                "674abc123456789012345678",
+                "674abc123456789012345679",
+              ],
+            },
+
+            templateSid: {
+              type: "string",
+              example: "HX76ba8d2c35f1e63cd561a583a40408c1",
+            },
+
+            totalRecipients: {
+              type: "number",
+              example: 100,
+            },
+
+            sentCount: {
+              type: "number",
+              example: 95,
+            },
+
+            failedCount: {
+              type: "number",
+              example: 5,
+            },
+
+            campaignStatus: {
+              type: "string",
+              enum: [
+                "Processing",
+                "Completed",
+                "Partially Failed",
+                "Failed",
+              ],
+              example: "Partially Failed",
+            },
+
+            recipients: {
+              type: "array",
+              items: {
+                $ref: "#/components/schemas/WhatsAppRecipient",
+              },
+            },
+
+            status: {
+              type: "boolean",
+              example: true,
+            },
+
+            isDeleted: {
+              type: "boolean",
+              example: false,
+            },
+
+            deletedAt: {
+              type: "string",
+              format: "date-time",
+              nullable: true,
+            },
+
+            createdAt: {
+              type: "string",
+              format: "date-time",
+            },
+
+            updatedAt: {
+              type: "string",
+              format: "date-time",
+            },
+          },
+        },
+
+        CreateWhatsAppMessageRequest: {
+          type: "object",
+          required: ["groupIds", "templateSid"],
+          properties: {
+            groupIds: {
+              type: "array",
+              minItems: 1,
+              items: {
+                type: "string",
+              },
+              example: [
+                "674abc123456789012345678",
+                "674abc123456789012345679",
+              ],
+            },
+
+            templateSid: {
+              type: "string",
+              example: "HX76ba8d2c35f1e63cd561a583a40408c1",
+            },
+
+            contentVariables: {
+              type: "object",
+              additionalProperties: {
+                type: "string",
+              },
+              example: {
+                "1": "Customer",
+                "2": "Christmas",
+              },
+            },
+          },
+        },
+
+        WhatsAppMessageResponse: {
+          type: "object",
+          properties: {
+            success: {
+              type: "boolean",
+              example: true,
+            },
+
+            message: {
+              type: "string",
+              example: "WhatsApp campaign processed successfully",
+            },
+
+            data: {
+              $ref: "#/components/schemas/WhatsAppMessage",
+            },
+          },
+        },
+
+        WhatsAppMessagesResponse: {
+          type: "object",
+          properties: {
+            success: {
+              type: "boolean",
+              example: true,
+            },
+
+            message: {
+              type: "string",
+              example: "WhatsApp message history fetched successfully",
+            },
+
+            data: {
+              type: "array",
+              items: {
+                $ref: "#/components/schemas/WhatsAppMessage",
+              },
+            },
+          },
+        },
+
+
         PickupAssign: {
           type: "object",
           properties: {
@@ -1260,6 +1508,7 @@ const swaggerOptions: swaggerJSDoc.Options = {
             },
           },
         },
+
         PreBooking: {
           type: "object",
           properties: {
@@ -1574,7 +1823,7 @@ const swaggerOptions: swaggerJSDoc.Options = {
 
             bookingId: {
               type: "string",
-              example: "BKG-0001",
+              example: "INT-0001",
             },
 
             sender: {
@@ -2308,7 +2557,7 @@ const swaggerOptions: swaggerJSDoc.Options = {
 
                 bookingId: {
                   type: "string",
-                  example: "BKG-0034",
+                  example: "INT-0034",
                 },
 
                 date: {

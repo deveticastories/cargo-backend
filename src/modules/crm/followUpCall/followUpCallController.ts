@@ -2,6 +2,8 @@ import { Response } from "express";
 import * as followUpCallService from "./followUpCallService.js";
 import { message } from "../../../constants/responseMessage.js";
 import { RequestWithAuthData } from "../../../@types/express.js";
+import mongoose from "mongoose";
+import { FOLLOWUP_STATUSES } from "../../../models/followUpCallModel.js";
 
 export const createFollowUpCall = async (
   req: RequestWithAuthData,
@@ -189,11 +191,101 @@ export const getAllFollowUpCalls = async (
       });
     }
 
+    const {
+      customer,
+      dailyVisit,
+      assignedTo,
+      followUpStatus,
+      fromDate,
+      toDate,
+    } = req.query;
+
+    const idFilters = [
+      { field: "customer", value: customer },
+      { field: "dailyVisit", value: dailyVisit },
+      { field: "assignedTo", value: assignedTo },
+    ];
+
+    for (const filter of idFilters) {
+      if (filter.value !== undefined) {
+        if (
+          typeof filter.value !== "string" ||
+          !mongoose.Types.ObjectId.isValid(filter.value)
+        ) {
+          return res.status(400).json({
+            success: false,
+            message: `Invalid ${filter.field} ID`,
+          });
+        }
+      }
+    }
+
+    if (
+      followUpStatus !== undefined &&
+      (typeof followUpStatus !== "string" ||
+        !FOLLOWUP_STATUSES.includes(
+          followUpStatus as (typeof FOLLOWUP_STATUSES)[number],
+        ))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid follow-up status",
+      });
+    }
+
+    let parsedFromDate: Date | undefined;
+    let parsedToDate: Date | undefined;
+
+    if (fromDate !== undefined) {
+      if (typeof fromDate !== "string" || isNaN(Date.parse(fromDate))) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid fromDate",
+        });
+      }
+
+      parsedFromDate = new Date(fromDate);
+    }
+
+    if (toDate !== undefined) {
+      if (typeof toDate !== "string" || isNaN(Date.parse(toDate))) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid toDate",
+        });
+      }
+
+      parsedToDate = new Date(toDate);
+    }
+
+    if (
+      parsedFromDate &&
+      parsedToDate &&
+      parsedFromDate > parsedToDate
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "fromDate cannot be greater than toDate",
+      });
+    }
+
+    const filters = {
+      customer: customer as string | undefined,
+      dailyVisit: dailyVisit as string | undefined,
+      assignedTo: assignedTo as string | undefined,
+      followUpStatus: followUpStatus as
+        | (typeof FOLLOWUP_STATUSES)[number]
+        | undefined,
+      fromDate: parsedFromDate,
+      toDate: parsedToDate,
+    };
+
     const followUpCalls =
-      await followUpCallService.getAllFollowUpCalls();
+      await followUpCallService.getAllFollowUpCalls(filters);
 
     return res.status(200).json({
       success: true,
+      count: followUpCalls.length,
       followUpCalls,
     });
   } catch (error: any) {
@@ -203,6 +295,7 @@ export const getAllFollowUpCalls = async (
     });
   }
 };
+
 
 export const updateFollowUpCallStatus = async (
   req: RequestWithAuthData,

@@ -1,7 +1,7 @@
 import { Response } from "express";
 import mongoose from "mongoose";
 import * as containerService from "./containerService.js";
-import { message } from "../../constants/responseMessage";
+import { message } from "../../constants/responseMessage.js";
 import { RequestWithAuthData } from "../../@types/express";
 
 export const createContainer = async (

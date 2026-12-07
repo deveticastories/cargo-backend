@@ -1,6 +1,7 @@
 import Booking, {
   BookingDocument,
 } from "../../models/bookingModel";
+import ContainerModel from "../../models/containerModel";
 
 export const create = async (
   bookingData: Partial<BookingDocument>,
@@ -144,8 +145,9 @@ export const findByBookingId = async (
 export const getLastBooking = async (): Promise<BookingDocument | null> => {
   // Include soft-deleted records: they still hold their bookingId in the
   // unique index, so skipping them would reissue a taken ID (E11000).
+  // "INT-" is the current prefix; "BKG-" matches IDs issued before the rename.
   return Booking.findOne({
-    bookingId: /^BKG-\d+$/,
+    bookingId: /^(INT|BKG)-\d+$/,
   })
     .sort({ createdAt: -1 })
     .exec();
@@ -247,156 +249,198 @@ export const changePackingStatus = async (
 };
 
 
-import BookingModel from "../../models/bookingModel";
 
-export const findAllBookingsOutsideUAE = async () => {
-  return BookingModel.aggregate([
-    // 1. Find active bookings that are Stuffed
-    {
-      $match: {
-        isDeleted: false,
-        stuffStatus: "Stuffed",
-      },
-    },
-
-    // 2. Join stuffing collection
-    {
-      $lookup: {
-        from: "stuffings",
-        localField: "_id",
-        foreignField: "bookings",
-        as: "stuffingDetails",
-      },
-    },
-
-    // 3. Unwind stuffing details
-    {
-      $unwind: "$stuffingDetails",
-    },
-
-    // 4. Join container collection
-    {
-      $lookup: {
-        from: "containers",
-        localField: "stuffingDetails.container",
-        foreignField: "_id",
-        as: "containerDetails",
-      },
-    },
-
-    // 5. Unwind container details
-    {
-      $unwind: "$containerDetails",
-    },
-
-    // 6. Only active containers
-    {
-      $match: {
-        "containerDetails.isDeleted": false,
-      },
-    },
-
-    // 7. Join receiver customer
-    {
-      $lookup: {
-        from: "customers",
-        localField: "receiver",
-        foreignField: "_id",
-        as: "receiverDetails",
-      },
-    },
-
-    // 8. Unwind receiver
-    {
-      $unwind: "$receiverDetails",
-    },
-
-    // 9. Validate receiver
-    {
-      $match: {
-        "receiverDetails.isDeleted": false,
-        "receiverDetails.customerType": "Receiver",
-      },
-    },
-
-    // 10. Join receiver country
-    {
-      $lookup: {
-        from: "countries",
-        localField: "receiverDetails.country",
-        foreignField: "_id",
-        as: "receiverCountry",
-      },
-    },
-
-    // 11. Unwind country
-    {
-      $unwind: "$receiverCountry",
-    },
-
-    // 12. Exclude UAE
-    {
-      $match: {
-        "receiverCountry.name": {
-          $not: /^UAE$|^United Arab Emirates$/i,
+export const findAllContainersStuffedOutsideUAE = async () => {
+  try {
+    const result = await ContainerModel.aggregate([
+      // 1. Find stuffed containers
+      {
+        $match: {
+          isDeleted: false,
+          containerStatus: "Stuffed",
         },
       },
-    },
 
-    // 13. Join sender customer
-    {
-      $lookup: {
-        from: "customers",
-        localField: "sender",
-        foreignField: "_id",
-        as: "senderDetails",
-      },
-    },
-
-    // 14. Unwind sender (optional)
-    {
-      $unwind: {
-        path: "$senderDetails",
-        preserveNullAndEmptyArrays: true,
-      },
-    },
-
-    // 15. Validate sender when available
-    {
-      $match: {
-        $or: [
-          {
-            senderDetails: null,
-          },
-          {
-            "senderDetails.customerType": "Sender",
-          },
-        ],
-      },
-    },
-
-    // 16. Group by booking to avoid duplicates
-    {
-      $group: {
-        _id: "$_id",
-        booking: {
-          $first: "$$ROOT",
+      // 2. Find stuffing details
+      {
+        $lookup: {
+          from: "stuffings",
+          localField: "_id",
+          foreignField: "container",
+          as: "stuffingDetails",
         },
       },
-    },
 
-    // 17. Restore booking document
-    {
-      $replaceRoot: {
-        newRoot: "$booking",
+      {
+        $unwind: "$stuffingDetails",
       },
-    },
 
-    // 18. Sort newest first
-    {
-      $sort: {
-        date: -1,
+      // 3. Exclude deleted stuffing documents
+      {
+        $match: {
+          "stuffingDetails.isDeleted": false,
+        },
       },
-    },
-  ]);
+
+      // 4. Get bookings
+      {
+        $lookup: {
+          from: "bookings",
+          localField: "stuffingDetails.bookings",
+          foreignField: "_id",
+          as: "bookings",
+        },
+      },
+
+      {
+        $unwind: "$bookings",
+      },
+
+      // 5. Only active, stuffed bookings
+      {
+        $match: {
+          "bookings.isDeleted": false,
+          "bookings.stuffStatus": "Stuffed",
+        },
+      },
+
+      // 6. Get receiver
+      {
+        $lookup: {
+          from: "customers",
+          localField: "bookings.receiver",
+          foreignField: "_id",
+          as: "receiverDetails",
+        },
+      },
+
+      {
+        $unwind: "$receiverDetails",
+      },
+
+      // 7. Validate receiver
+      {
+        $match: {
+          "receiverDetails.isDeleted": false,
+          "receiverDetails.customerType": "Receiver",
+        },
+      },
+
+      // 8. Get receiver country
+      // Customer country is stored as a STRING
+      {
+        $lookup: {
+          from: "countries",
+          localField: "receiverDetails.country",
+          foreignField: "name",
+          as: "receiverCountry",
+        },
+      },
+
+      {
+        $unwind: "$receiverCountry",
+      },
+
+      // 9. Exclude deleted countries and UAE
+      {
+        $match: {
+          "receiverCountry.isDeleted": false,
+          "receiverCountry.name": {
+            $not: /^UAE$|^United Arab Emirates$/i,
+          },
+        },
+      },
+
+      // 10. Get sender
+      {
+        $lookup: {
+          from: "customers",
+          localField: "bookings.sender",
+          foreignField: "_id",
+          as: "senderDetails",
+        },
+      },
+
+      {
+        $unwind: {
+          path: "$senderDetails",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+
+      // 11. Validate sender when available
+      {
+        $match: {
+          $or: [
+            { senderDetails: null },
+            { "senderDetails.customerType": "Sender" },
+          ],
+        },
+      },
+
+      // 12. Group bookings under their container
+      {
+        $group: {
+          _id: "$_id",
+
+          container: {
+            $first: "$$ROOT",
+          },
+
+          bookings: {
+            $push: {
+              $mergeObjects: [
+                "$bookings",
+                {
+                  senderDetails: "$senderDetails",
+                  receiverDetails: "$receiverDetails",
+                  receiverCountry: "$receiverCountry",
+                  stuffingDetails: "$stuffingDetails",
+                },
+              ],
+            },
+          },
+        },
+      },
+
+      // 13. Return container with bookings
+      {
+        $project: {
+          _id: "$container._id",
+          containerCode: "$container.containerCode",
+          company: "$container.company",
+          stuffingCode: "$container.stuffingCode",
+          stuffingDate: "$container.stuffingDate",
+          cutOffDate: "$container.cutOffDate",
+          etaCok: "$container.etaCok",
+          etdCok: "$container.etdCok",
+          etaUae: "$container.etaUae",
+          containerStatus: "$container.containerStatus",
+          bookings: 1,
+        },
+      },
+
+      // 14. Newest containers first
+      {
+        $sort: {
+          stuffingDate: -1,
+        },
+      },
+    ]);
+
+    console.log(
+      "Stuffed Containers Outside UAE:",
+      JSON.stringify(result, null, 2)
+    );
+
+    console.log("Total Containers:", result.length);
+
+    return result;
+  } catch (error) {
+    console.error(
+      "Error in findAllContainersStuffedOutsideUAE:",
+      error
+    );
+    throw error;
+  }
 };

@@ -8,7 +8,6 @@ import {
     PickupAssignDocument,
 } from "../../models/pickupAssignModel";
 import mongoose from "mongoose";
-import { updatePettyCashBalance } from "../pettyCash/pettyCashService.js";
 const getPickupStatus = (
     bundleCount: number,
     collectedBundle: number,
@@ -345,8 +344,8 @@ export const updatePaymentStatus = async (
           updatedBy: new mongoose.Types.ObjectId(updatedBy),
         });
 
-        // Recalculate petty cash balance
-        await updatePettyCashBalance();
+        // // Recalculate petty cash balance
+        // await updatePettyCashBalance();
       }
 
       // Other roles: No petty cash deduction

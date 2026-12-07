@@ -1,114 +1,125 @@
+import PettyCashModel from "../../models/pettyCashModel";
+import DailyExpenseModel from "../../models/dailyExpenseModel";
+import PickupAssignModel from "../../models/pickupAssignModel";
+import User from "../../models/userModel";
+import Role from "../../models/roleModel";
 
-import mongoose from "mongoose";
-import PettyCash from "../../models/pettyCashModel.js";
-import CreditNote from "../../models/creditNoteModel.js";
-import DailyExpense from "../../models/dailyExpenseModel.js";
-
-export const updatePettyCashBalance = async () => {
-  let pettyCash = await PettyCash.findOne({ isDeleted: false });
-
-  if (!pettyCash) {
-    pettyCash = new PettyCash({
-      pettyCashBalance: 0,
-      balanceAfterExpenses: 0,
-    });
-  }
-
-  const creditNotes = await CreditNote.aggregate([
-    {
-      $match: {
-        isDeleted: false,
-        status: true,
-        assigned: "Our Pickup Boy",
-      },
-    },
-    {
-      $group: {
-        _id: null,
-        total: { $sum: "$amount" },
-      },
-    },
-  ]);
-
-  const expenses = await DailyExpense.aggregate([
-    {
-      $match: {
-        isDeleted: false,
-      },
-    },
-    {
-      $group: {
-        _id: null,
-        total: { $sum: "$amount" },
-      },
-    },
-  ]);
-
-  const totalCreditNotes = creditNotes[0]?.total ?? 0;
-  const totalExpenses = expenses[0]?.total ?? 0;
-
-  pettyCash.pettyCashBalance = totalCreditNotes;
-  pettyCash.balanceAfterExpenses = totalCreditNotes - totalExpenses;
-
-  await pettyCash.save();
-
-  return pettyCash;
-};
-
-
-export const createOpeningPettyCash = async (
-  openingBalance: number,
-  createdBy?: mongoose.Types.ObjectId,
-) => {
+export const initializePettyCash = async () => {
   try {
-    console.log("========== CREATE OPENING PETTY CASH ==========");
-    console.log("Opening balance received:", openingBalance);
-    console.log("Created by:", createdBy);
-
-    if (!Number.isFinite(openingBalance) || openingBalance < 0) {
-      throw new Error("Opening balance must be a non-negative number");
-    }
-
-    console.log("Database name:", mongoose.connection.name);
-    console.log("Collection name:", PettyCash.collection.name);
-
-    let pettyCash = await PettyCash.findOne({
+    let pettyCash = await PettyCashModel.findOne({
       isDeleted: false,
     });
 
-    console.log("Existing Petty Cash record:", pettyCash);
-
     if (!pettyCash) {
-      console.log("No record found. Creating new Petty Cash record...");
-
-      pettyCash = new PettyCash({
-        pettyCashBalance: openingBalance,
-        balanceAfterExpenses: openingBalance,
-        ...(createdBy && {
-          createdBy,
-          updatedBy: createdBy,
-        }),
+      pettyCash = await PettyCashModel.create({
+        pettyCashInHand: 0,
+        balanceAfterExpenses: 0,
+        pickupPayments: 0,
+        dailyExpense: 0,
       });
-    } else {
-      console.log("Existing record found. Updating opening balance...");
 
-      pettyCash.pettyCashBalance = openingBalance;
-
-      if (createdBy) {
-        pettyCash.updatedBy = createdBy;
-      }
+      console.log("Petty cash initialized successfully");
     }
 
-    await pettyCash.save();
-
-
-    const updatedPettyCash = await updatePettyCashBalance();
-
-  
-
-    return updatedPettyCash;
+    return pettyCash;
   } catch (error) {
-    console.error("Error in createOpeningPettyCash:", error);
+    console.error("Error initializing petty cash:", error);
+    throw error;
+  }
+};
+export const updateDailyExpenseTotal = async (): Promise<void> => {
+  try {
+    const result = await DailyExpenseModel.aggregate([
+      {
+        $match: {
+          isDeleted: false,
+        },
+      }, 
+      {
+        $group: {
+          _id: null,
+          total: {
+            $sum: "$amount",
+          },
+        },
+      },
+    ]);
+
+    const totalDailyExpense = result[0]?.total || 0;
+
+    await PettyCashModel.updateOne(
+      {
+        isDeleted: false,
+      },
+      {
+        $set: {
+          dailyExpense: totalDailyExpense,
+        },
+      },
+    );
+
+  } catch (error) {
+    console.error("Failed to update petty cash daily expense:", error);
+    throw error;
+  }
+};
+export const updatePickupPaymentsTotal = async (): Promise<void> => {
+  try {
+    const result = await PickupAssignModel.aggregate([
+      {
+        $match: {
+          isDeleted: false,
+          paymentStatus: "Paid",
+          paidBy: { $ne: null },
+        },
+      },
+      {
+        $lookup: {
+          from: User.collection.name,
+          localField: "paidBy",
+          foreignField: "_id",
+          as: "paidByUser",
+        },
+      },
+      {
+        $unwind: "$paidByUser",
+      },
+      {
+        $lookup: {
+          from: Role.collection.name,
+          localField: "paidByUser.role",
+          foreignField: "_id",
+          as: "paidByRole",
+        },
+      },
+      {
+        $unwind: "$paidByRole",
+      },
+      {
+        $match: {
+          "paidByRole.roleName": "Pickup",
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: "$amount" },
+        },
+      },
+    ]);
+
+    const totalPickupPayments = result[0]?.total || 0;
+
+    await PettyCashModel.updateOne(
+      { isDeleted: false },
+      {
+        $set: {
+          pickupPayments: totalPickupPayments,
+        },
+      },
+    );
+  } catch (error) {
+    console.error("Failed to update pickup payments:", error);
     throw error;
   }
 };

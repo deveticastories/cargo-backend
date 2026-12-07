@@ -1,5 +1,9 @@
-import FollowUpCall,{ FollowUpCallDocument } from "../../../models/followUpCallModel";
 
+import FollowUpCall, {
+  FollowUpCallDocument,
+  FollowUpStatus,
+  CallOutcome,
+} from "../../../models/followUpCallModel.js";
 
 export const create = async (
   followUpData: Partial<FollowUpCallDocument>,
@@ -15,7 +19,9 @@ export const findById = async (
   return FollowUpCall.findById(id)
     .where({ isDeleted: false })
     .populate("dailyVisit")
-    .populate("assignedTo", "name email mobile")
+    .populate("customer")
+    .populate("assignedTo", "name email contact")
+    .populate("customerVisitAssignedTo", "name email contact")
     .exec();
 };
 
@@ -37,16 +43,71 @@ export const updateById = async (
     },
   )
     .populate("dailyVisit")
-    .populate("assignedTo", "name email mobile")
+    .populate("customer")
+    .populate("assignedTo", "name email contact")
+    .populate("customerVisitAssignedTo", "name email contact")
     .exec();
 };
 
-export const getAllFollowUpCalls = async (): Promise<
-  FollowUpCallDocument[]
-> => {
-  return FollowUpCall.find({ isDeleted: false })
+export interface FollowUpCallFilters {
+  customer?: string;
+  dailyVisit?: string;
+  assignedTo?: string;
+  customerVisitAssignedTo?: string;
+  followUpStatus?: FollowUpStatus;
+  callOutcome?: CallOutcome;
+  fromDate?: Date;
+  toDate?: Date;
+}
+
+export const getAllFollowUpCalls = async (
+  filters: FollowUpCallFilters = {},
+): Promise<FollowUpCallDocument[]> => {
+  const query: Record<string, any> = {
+    isDeleted: false,
+  };
+
+  if (filters.customer) {
+    query.customer = filters.customer;
+  }
+
+  if (filters.dailyVisit) {
+    query.dailyVisit = filters.dailyVisit;
+  }
+
+  if (filters.assignedTo) {
+    query.assignedTo = filters.assignedTo;
+  }
+
+  if (filters.customerVisitAssignedTo) {
+    query.customerVisitAssignedTo = filters.customerVisitAssignedTo;
+  }
+
+  if (filters.followUpStatus) {
+    query.followUpStatus = filters.followUpStatus;
+  }
+
+  if (filters.callOutcome) {
+    query.callOutcome = filters.callOutcome;
+  }
+
+  if (filters.fromDate || filters.toDate) {
+    query.assignedDate = {};
+
+    if (filters.fromDate) {
+      query.assignedDate.$gte = filters.fromDate;
+    }
+
+    if (filters.toDate) {
+      query.assignedDate.$lte = filters.toDate;
+    }
+  }
+
+  return FollowUpCall.find(query)
     .populate("dailyVisit")
-    .populate("assignedTo", "name email mobile")
+    .populate("customer")
+    .populate("assignedTo", "name email contact")
+    .populate("customerVisitAssignedTo", "name email contact")
     .sort({ assignedDate: -1, createdAt: -1 })
     .exec();
 };
@@ -88,6 +149,8 @@ export const changeFollowUpStatus = async (
     { new: true, runValidators: true },
   )
     .populate("dailyVisit")
-    .populate("assignedTo", "name email mobile")
+    .populate("customer")
+    .populate("assignedTo", "name email contact")
+    .populate("customerVisitAssignedTo", "name email contact")
     .exec();
 };

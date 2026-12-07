@@ -5,9 +5,7 @@ import {
 } from "../../models/creditNoteModel.js";
 import * as creditNoteRepository from "./creditNoteRepository.js";
 import PettyCash  from "../../models/pettyCashModel.js";
-import {
-  updatePettyCashBalance,
-} from "../pettyCash/pettyCashService.js";
+
 
 export const createCreditNote = async (
   data: Partial<CreditNoteDocument>,
@@ -19,7 +17,6 @@ export const createCreditNote = async (
     updatedBy: createdBy,
   });
 
-  await updatePettyCashBalance();
 
   return creditNote;
 };
@@ -30,13 +27,12 @@ export const getAllCreditNotes = async () => {
     await creditNoteRepository.getAllCreditNotes();
 
   // Recalculate petty cash balance
-  const pettyCash = await updatePettyCashBalance();
 
   return {
     totalCreditNotes: creditNotes.length,
     creditNoteList: creditNotes,
-    pettyCashBalance: pettyCash.pettyCashBalance,
-    balanceAfterExpenses: pettyCash.balanceAfterExpenses,
+    // pettyCashBalance: pettyCash.pettyCashBalance,
+    // balanceAfterExpenses: pettyCash.balanceAfterExpenses,
   };
 };
 
@@ -72,7 +68,6 @@ export const editCreditNote = async (
     throw new Error("Credit Note not found");
   }
 
-  await updatePettyCashBalance();
 
   return creditNote;
 };
@@ -94,7 +89,6 @@ export const deleteCreditNote = async (
     throw new Error("Credit Note not found");
   }
 
-  await updatePettyCashBalance();
 
   return creditNote;
 };

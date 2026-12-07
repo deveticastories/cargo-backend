@@ -2,7 +2,7 @@
 import "dotenv/config";
 import mongoose from "mongoose";
 import {
-  createOpeningPettyCash,
+  initializePettyCash as createOpeningPettyCash,
 } from "../modules/pettyCash/pettyCashService.js";
 
 const initializePettyCash = async () => {
@@ -19,11 +19,7 @@ const initializePettyCash = async () => {
 
     console.log("Connected database:", mongoose.connection.name);
 
-    const openingBalance = 0;
-
-    const pettyCash = await createOpeningPettyCash(
-      openingBalance,
-    );
+    const pettyCash = await createOpeningPettyCash();
 
     console.log(
       "Petty Cash initialized successfully:",

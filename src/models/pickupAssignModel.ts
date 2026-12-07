@@ -12,6 +12,7 @@ export interface PickupAssign extends BaseDocument {
   paymentStatus: "Unpaid" | "Paid";
   pickupStatus: "Pending" | "Partially Collected" | "Collected";
   collectedBundle: number;
+  paidBy?: mongoose.Types.ObjectId;
 }
 
 export type PickupAssignDocument = PickupAssign & Document;
@@ -62,6 +63,10 @@ const PickupAssignSchema: Schema<PickupAssign> = new Schema({
     default: 0,
     min: 0,
   },
+  paidBy: {
+  type: Schema.Types.ObjectId,
+  ref: "User",
+},
 });
 
 PickupAssignSchema.add(BaseSchema);

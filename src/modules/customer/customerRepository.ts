@@ -107,3 +107,94 @@ export const findByWhatsapp = async (
     .populate("country", "name location")
     .exec();
 };
+export const getInactiveCustomers = async (
+  cutoffDate: Date,
+): Promise<any[]> => {
+  return Customer.aggregate([
+    {
+      $match: {
+        isDeleted: false,
+      },
+    },
+    {
+      $lookup: {
+        from: "bookings",
+        let: { customerId: "$_id" },
+        pipeline: [
+          {
+            $match: {
+              isDeleted: false,
+              $expr: {
+                $or: [
+                  { $eq: ["$sender", "$$customerId"] },
+                  { $eq: ["$receiver", "$$customerId"] },
+                ],
+              },
+            },
+          },
+          {
+            $sort: {
+              date: -1,
+            },
+          },
+        ],
+        as: "bookings",
+      },
+    },
+    {
+      $addFields: {
+        lastBooking: {
+          $first: "$bookings",
+        },
+        totalBookings: {
+          $size: "$bookings",
+        },
+      },
+    },
+    {
+      $match: {
+        totalBookings: { $gt: 0 },
+        "lastBooking.date": { $lt: cutoffDate },
+      },
+    },
+    {
+      $lookup: {
+        from: "countries",
+        localField: "country",
+        foreignField: "_id",
+        as: "country",
+      },
+    },
+    {
+      $unwind: {
+        path: "$country",
+        preserveNullAndEmptyArrays: true,
+      },
+    },
+    {
+      $project: {
+        _id: 1,
+        name: 1,
+        whatsapp: 1,
+        alternativeNo: 1,
+        location: 1,
+        discount: 1,
+        country: "$country.name",
+        totalBookings: 1,
+        lastServiceDate: "$lastBooking.date",
+        inactiveDays: {
+          $dateDiff: {
+            startDate: "$lastBooking.date",
+            endDate: "$$NOW",
+            unit: "day",
+          },
+        },
+      },
+    },
+    {
+      $sort: {
+        inactiveDays: -1,
+      },
+    },
+  ]).exec();
+};

@@ -176,3 +176,28 @@ export const updateCustomerStatus = async (
     throw new Error(error.message);
   }
 };
+export const getInactiveCustomers = async (): Promise<any[]> => {
+  try {
+    logger.info("Getting inactive customers");
+
+    const cutoffDate = new Date();
+    cutoffDate.setMonth(cutoffDate.getMonth() - 2);
+
+    const inactiveCustomers =
+      await customerRepository.getInactiveCustomers(
+        cutoffDate,
+      );
+
+    logger.info("Inactive customers retrieved successfully", {
+      count: inactiveCustomers.length,
+    });
+
+    return inactiveCustomers;
+  } catch (error: any) {
+    logger.error("Error getting inactive customers", {
+      error: error.message,
+    });
+
+    throw new Error(error.message);
+  }
+};

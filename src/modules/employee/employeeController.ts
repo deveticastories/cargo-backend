@@ -254,7 +254,7 @@ export const updateEmployeeStatus = async (
       message: error.message,
     });
   }
-};export const loginEmployee = async (
+}; export const loginEmployee = async (
   req: Request,
   res: Response,
 ): Promise<Response<any, Record<string, any>> | undefined> => {
