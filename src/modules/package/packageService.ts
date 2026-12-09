@@ -3,70 +3,75 @@ import mongoose from "mongoose";
 import { PackageDocument } from "../../models/packageModel.js";
 import * as packageRepository from "./packageRepository.js";
 import * as bookingRepository from "../booking/bookingRepository.js"
+import { sendPackageListAddedWhatsAppNotification } from "../../utils/bookingWhatsAppService.js";
 
 export const createPackage = async (
-  packageData: Partial<PackageDocument>,
+    packageData: Partial<PackageDocument>,
 ): Promise<PackageDocument> => {
-  try {
-    if (!packageData.booking) {
-      throw new Error("Booking is required");
+    try {
+        if (!packageData.booking) {
+            throw new Error("Booking is required");
+        }
+
+        if (
+            !mongoose.Types.ObjectId.isValid(
+                packageData.booking.toString(),
+            )
+        ) {
+            throw new Error("Invalid booking ID");
+        }
+
+        const existingPackage =
+            await packageRepository.findByBooking(
+                packageData.booking.toString(),
+            );
+
+        if (existingPackage) {
+            throw new Error(
+                "Package already exists for this booking",
+            );
+        }
+
+        const booking =
+            await bookingRepository.findById(
+                packageData.booking.toString(),
+            );
+
+        if (!booking) {
+            throw new Error("Booking not found");
+        }
+
+        const createdPackage =
+            await packageRepository.create(packageData);
+
+        const bundleAfterPacked =
+            booking.packingStatus === "Ready to Ship"
+                ? booking.bundleCount
+                : createdPackage.bundles.length;
+
+        const updatedBooking =
+            await bookingRepository.updateById(
+                booking._id.toString(),
+                {
+                    bundle: bundleAfterPacked,
+                    packageListStatus: "Added",
+                },
+            );
+
+        if (!updatedBooking) {
+            throw new Error("Failed to update booking");
+        }
+
+        await sendPackageListAddedWhatsAppNotification(
+            updatedBooking,
+        );
+
+        return createdPackage;
+    } catch (error: any) {
+        throw new Error(
+            error?.message || "Failed to create package",
+        );
     }
-
-    if (
-      !mongoose.Types.ObjectId.isValid(
-        packageData.booking.toString(),
-      )
-    ) {
-      throw new Error("Invalid booking ID");
-    }
-
-    const existingPackage =
-      await packageRepository.findByBooking(
-        packageData.booking.toString(),
-      );
-
-    if (existingPackage) {
-      throw new Error(
-        "Package already exists for this booking",
-      );
-    }
-
-    const booking =
-      await bookingRepository.findById(
-        packageData.booking.toString(),
-      );
-
-    if (!booking) {
-      throw new Error("Booking not found");
-    }
-
-    const createdPackage =
-      await packageRepository.create(packageData);
-
-    const bundleAfterPacked =
-      booking.packingStatus === "Ready to Ship"
-        ? booking.bundleCount
-        : createdPackage.bundles.length;
-
-    const updatedBooking =
-      await bookingRepository.updateById(
-        booking._id.toString(),
-        {
-          bundle: bundleAfterPacked,
-          packageListStatus: "Added",
-        },
-      );
-
-    if (!updatedBooking) {
-      throw new Error("Failed to update booking");
-    }
-
-    return createdPackage;
-  } catch (error: any) {
-    throw new Error(
-      error?.message || "Failed to create package",
-    );
-  }
 };
 export const getAllPackages = async () => {
   try {
