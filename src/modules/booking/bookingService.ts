@@ -1,5 +1,8 @@
 import { BookingDocument } from "../../models/bookingModel.js";
+import { sendBookingWhatsAppNotification, sendPackageListAddedWhatsAppNotification, sendStuffedWhatsAppNotification } from "../../utils/bookingWhatsAppService.js";
+import logger from "../../utils/logger.js";
 import * as bookingRepository from "./bookingRepository.js";
+
 
 
 export const createBooking = async (
@@ -22,7 +25,6 @@ export const createBooking = async (
     let nextNumber = 1;
 
     if (lastBooking?.bookingId) {
-      // Strip any letter prefix, so numbering carries on from older "BKG-" IDs too.
       const lastNumber = parseInt(
         lastBooking.bookingId.replace(/^[A-Z]+-/, ""),
         10,
@@ -55,7 +57,7 @@ export const createBooking = async (
         ? (bookingData.bundleHandlingCharge ?? 0) * bundleCount
         : 0;
 
-    return await bookingRepository.create({
+    const booking = await bookingRepository.create({
       ...bookingData,
       bookingId,
       packingStatus,
@@ -64,12 +66,24 @@ export const createBooking = async (
       totalBrandHandlingCharge,
       totalBundleHandlingCharge,
     });
+
+    try {
+      await sendBookingWhatsAppNotification(booking);
+    } catch (error: any) {
+      logger.error(
+        `Booking WhatsApp notification failed for ${booking.bookingId}: ${error?.message || "Unknown WhatsApp error"
+        }`,
+      );
+    }
+
+    return booking;
   } catch (error: any) {
     throw new Error(
       error?.message || "Failed to create booking",
     );
   }
 };
+
 export const getAllBookings = async (
   packingStatus?: "Ready to Ship" | "Repacking Required",
   packageListStatus?: "Added" | "Pending",
@@ -263,12 +277,11 @@ export const updatePackageListStatus = async (
   updatedBy?: string,
 ): Promise<BookingDocument | null> => {
   try {
-    const booking =
-      await bookingRepository.changePackageListStatus(
-        id,
-        packageListStatus,
-        updatedBy,
-      );
+    const booking = await bookingRepository.changePackageListStatus(
+      id,
+      packageListStatus,
+      updatedBy,
+    );
 
     if (!booking) {
       throw new Error("Booking not found");
@@ -281,28 +294,30 @@ export const updatePackageListStatus = async (
     );
   }
 };
-
 export const updateStuffStatus = async (
   id: string,
   stuffStatus: "Pending" | "Stuffed" | "Ready to Stuff",
   updatedBy?: string,
 ): Promise<BookingDocument | null> => {
   try {
-    const booking =
-      await bookingRepository.changeStuffStatus(
-        id,
-        stuffStatus,
-        updatedBy,
-      );
+    const booking = await bookingRepository.changeStuffStatus(
+      id,
+      stuffStatus,
+      updatedBy,
+    );
 
     if (!booking) {
       throw new Error("Booking not found");
     }
 
+    if (stuffStatus === "Stuffed") {
+      await sendStuffedWhatsAppNotification(booking);
+    }
+
     return booking;
   } catch (error: any) {
     throw new Error(
-      error?.message || "Failed to update stuff status",
+      error?.message || "Failed to update stuffing status",
     );
   }
 };

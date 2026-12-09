@@ -3,6 +3,8 @@ import mongoose from "mongoose";
 import PickupAssign, {
   PickupAssignDocument,
 } from "../../models/pickupAssignModel";
+import UserModel from "../../models/userModel";
+import RoleModel from "../../models/roleModel";
 
 const populatePickupAssign = (query: any) => {
   return query
@@ -167,4 +169,98 @@ export const markCollected = async (
       },
     ),
   ).exec();
+};
+export const getPickupPayments = async () => {
+    const result = await PickupAssign.aggregate([
+        {
+            $match: {
+                isDeleted: false,
+                status: true,
+                paymentStatus: "Paid",
+                paidBy: { $ne: null },
+            },
+        },
+        {
+            $lookup: {
+                from: UserModel.collection.name,
+                localField: "paidBy",
+                foreignField: "_id",
+                as: "paidByUser",
+            },
+        },
+        {
+            $unwind: "$paidByUser",
+        },
+        {
+            $match: {
+                "paidByUser.isDeleted": false,
+                "paidByUser.status": true,
+            },
+        },
+        {
+            $lookup: {
+                from: RoleModel.collection.name,
+                localField: "paidByUser.role",
+                foreignField: "_id",
+                as: "paidByRole",
+            },
+        },
+        {
+            $unwind: "$paidByRole",
+        },
+        {
+            $match: {
+                "paidByRole.roleName": "Pickup",
+                "paidByRole.isDeleted": false,
+                "paidByRole.status": true,
+            },
+        },
+        {
+            $sort: {
+                createdAt: -1,
+            },
+        },
+        {
+            $facet: {
+                payments: [
+                    {
+                        $project: {
+                            _id: 1,
+                            lrNo: 1,
+                            amount: 1,
+                            paymentStatus: 1,
+                            paidBy: {
+                                _id: "$paidByUser._id",
+                                name: "$paidByUser.name",
+                                email: "$paidByUser.email",
+                                mobileNumber: "$paidByUser.mobileNumber",
+                            },
+                            createdAt: 1,
+                        },
+                    },
+                ],
+                summary: [
+                    {
+                        $group: {
+                            _id: null,
+                            totalPickupPayments: {
+                                $sum: "$amount",
+                            },
+                            totalRecords: {
+                                $sum: 1,
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    ]);
+
+    return {
+        totalPickupPayments:
+            result[0]?.summary[0]?.totalPickupPayments ?? 0,
+        totalRecords:
+            result[0]?.summary[0]?.totalRecords ?? 0,
+        payments: result[0]?.payments ?? [],
+    };
 };

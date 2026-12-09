@@ -1,125 +1,375 @@
-import PettyCashModel from "../../models/pettyCashModel";
-import DailyExpenseModel from "../../models/dailyExpenseModel";
-import PickupAssignModel from "../../models/pickupAssignModel";
-import User from "../../models/userModel";
-import Role from "../../models/roleModel";
+
+import PettyCashModel from "../../models/pettyCashModel.js";
+import DailyExpenseModel from "../../models/dailyExpenseModel.js";
+import PickupAssignModel from "../../models/pickupAssignModel.js";
+import CreditNoteModel from "../../models/creditNoteModel.js";
+import UserModel from "../../models/userModel.js";
+import RoleModel from "../../models/roleModel.js";
+import logger from "../../utils/logger.js";
 
 export const initializePettyCash = async () => {
-  try {
-    let pettyCash = await PettyCashModel.findOne({
-      isDeleted: false,
+    try {
+        let pettyCash = await PettyCashModel.findOne({
+            isDeleted: false,
+        });
+
+        if (!pettyCash) {
+            pettyCash = await PettyCashModel.create({
+                pettyCashInHand: 0,
+                balanceAfterExpenses: 0,
+                pickupPayments: 0,
+                dailyExpense: 0,
+            });
+
+            logger.info("Petty cash initialized successfully");
+        }
+
+        await updatePettyCashInHandTotal();
+        await updateDailyExpenseTotal();
+        await updatePickupPaymentsTotal();
+
+        return pettyCash;
+    } catch (error: any) {
+        logger.error("Error initializing petty cash", {
+            error: error.message,
+        });
+
+        throw error;
+    }
+};
+
+export const updatePettyCashBalance = async (): Promise<void> => {
+    const pettyCash = await PettyCashModel.findOne({
+        isDeleted: false,
     });
 
     if (!pettyCash) {
-      pettyCash = await PettyCashModel.create({
-        pettyCashInHand: 0,
-        balanceAfterExpenses: 0,
-        pickupPayments: 0,
-        dailyExpense: 0,
-      });
+        throw new Error("PETTY_CASH_NOT_FOUND");
+    }
 
-      console.log("Petty cash initialized successfully");
+    const balanceAfterExpenses =
+        pettyCash.pettyCashInHand -
+        (pettyCash.dailyExpense + pettyCash.pickupPayments);
+
+    await PettyCashModel.updateOne(
+        {
+            _id: pettyCash._id,
+            isDeleted: false,
+        },
+        {
+            $set: {
+                balanceAfterExpenses,
+            },
+        },
+    );
+};
+
+export const updatePettyCashInHandTotal = async (): Promise<void> => {
+    try {
+        const result = await CreditNoteModel.aggregate([
+            {
+                $match: {
+                    isDeleted: false,
+                },
+            },
+            {
+                $group: {
+                    _id: null,
+                    total: {
+                        $sum: "$amount",
+                    },
+                },
+            },
+        ]);
+
+        const totalCreditNotes = result[0]?.total ?? 0;
+
+        await PettyCashModel.updateOne(
+            {
+                isDeleted: false,
+            },
+            {
+                $set: {
+                    pettyCashInHand: totalCreditNotes,
+                },
+            },
+        );
+
+        await updatePettyCashBalance();
+    } catch (error: any) {
+        logger.error("Failed to update petty cash in hand", {
+            error: error.message,
+        });
+
+        throw error;
+    }
+};
+
+export const updateDailyExpenseTotal = async (): Promise<void> => {
+    try {
+        const result = await DailyExpenseModel.aggregate([
+            {
+                $match: {
+                    isDeleted: false,
+                    status: true,
+                    expenseType: {
+                        $ne: "Pickup Assignment",
+                    },
+                },
+            },
+            {
+                $group: {
+                    _id: null,
+                    total: {
+                        $sum: "$amount",
+                    },
+                },
+            },
+        ]);
+
+        const totalDailyExpense = result[0]?.total ?? 0;
+
+        const pettyCash = await PettyCashModel.findOne({
+            isDeleted: false,
+        });
+
+        if (!pettyCash) {
+            throw new Error("PETTY_CASH_NOT_FOUND");
+        }
+
+        await PettyCashModel.updateOne(
+            {
+                _id: pettyCash._id,
+                isDeleted: false,
+            },
+            {
+                $set: {
+                    dailyExpense: totalDailyExpense,
+                },
+            },
+        );
+
+        await updatePettyCashBalance();
+    } catch (error: any) {
+        logger.error("Failed to update petty cash daily expense", {
+            error: error.message,
+        });
+
+        throw error;
+    }
+};
+
+export const updatePickupPaymentsTotal = async (): Promise<void> => {
+    try {
+        const result = await PickupAssignModel.aggregate([
+            {
+                $match: {
+                    isDeleted: false,
+                    status: true,
+                    paymentStatus: "Paid",
+                    paidBy: {
+                        $ne: null,
+                    },
+                },
+            },
+            {
+                $lookup: {
+                    from: UserModel.collection.name,
+                    localField: "paidBy",
+                    foreignField: "_id",
+                    as: "paidByUser",
+                },
+            },
+            {
+                $unwind: "$paidByUser",
+            },
+            {
+                $match: {
+                    "paidByUser.isDeleted": false,
+                    "paidByUser.status": true,
+                },
+            },
+            {
+                $lookup: {
+                    from: RoleModel.collection.name,
+                    localField: "paidByUser.role",
+                    foreignField: "_id",
+                    as: "paidByRole",
+                },
+            },
+            {
+                $unwind: "$paidByRole",
+            },
+            {
+                $match: {
+                    "paidByRole.roleName": "Pickup",
+                    "paidByRole.isDeleted": false,
+                    "paidByRole.status": true,
+                },
+            },
+            {
+                $group: {
+                    _id: null,
+                    total: {
+                        $sum: "$amount",
+                    },
+                },
+            },
+        ]);
+
+        const totalPickupPayments = result[0]?.total ?? 0;
+
+        const pettyCash = await PettyCashModel.findOne({
+            isDeleted: false,
+        });
+
+        if (!pettyCash) {
+            throw new Error("PETTY_CASH_NOT_FOUND");
+        }
+
+        await PettyCashModel.updateOne(
+            {
+                _id: pettyCash._id,
+                isDeleted: false,
+            },
+            {
+                $set: {
+                    pickupPayments: totalPickupPayments,
+                },
+            },
+        );
+
+        await updatePettyCashBalance();
+
+        logger.info("Pickup payments total updated", {
+            totalPickupPayments,
+        });
+    } catch (error: any) {
+        logger.error("Failed to update pickup payments", {
+            error: error.message,
+        });
+
+        throw error;
+    }
+};
+
+export const getPettyCashDetails = async () => {
+    const pettyCash = await PettyCashModel.findOne({
+        isDeleted: false,
+    })
+        .select(
+            "pettyCashInHand balanceAfterExpenses pickupPayments dailyExpense",
+        )
+        .lean();
+
+    if (!pettyCash) {
+        throw new Error("PETTY_CASH_NOT_FOUND");
     }
 
     return pettyCash;
-  } catch (error) {
-    console.error("Error initializing petty cash:", error);
-    throw error;
-  }
 };
-export const updateDailyExpenseTotal = async (): Promise<void> => {
-  try {
-    const result = await DailyExpenseModel.aggregate([
-      {
-        $match: {
-          isDeleted: false,
-        },
-      }, 
-      {
-        $group: {
-          _id: null,
-          total: {
-            $sum: "$amount",
-          },
-        },
-      },
-    ]);
 
-    const totalDailyExpense = result[0]?.total || 0;
+export const getPickupPayments = async () => {
+    try {
+        const result = await PickupAssignModel.aggregate([
+            {
+                $match: {
+                    isDeleted: false,
+                    status: true,
+                    paymentStatus: "Paid",
+                    paidBy: {
+                        $ne: null,
+                    },
+                },
+            },
+            {
+                $lookup: {
+                    from: UserModel.collection.name,
+                    localField: "paidBy",
+                    foreignField: "_id",
+                    as: "paidByUser",
+                },
+            },
+            {
+                $unwind: "$paidByUser",
+            },
+            {
+                $match: {
+                    "paidByUser.isDeleted": false,
+                    "paidByUser.status": true,
+                },
+            },
+            {
+                $lookup: {
+                    from: RoleModel.collection.name,
+                    localField: "paidByUser.role",
+                    foreignField: "_id",
+                    as: "paidByRole",
+                },
+            },
+            {
+                $unwind: "$paidByRole",
+            },
+            {
+                $match: {
+                    "paidByRole.roleName": "Pickup",
+                    "paidByRole.isDeleted": false,
+                    "paidByRole.status": true,
+                },
+            },
+            {
+                $sort: {
+                    createdAt: -1,
+                },
+            },
+            {
+                $facet: {
+                    payments: [
+                        {
+                            $project: {
+                                _id: 1,
+                                lrNo: 1,
+                                amount: 1,
+                                paymentStatus: 1,
+                                paidBy: {
+                                    _id: "$paidByUser._id",
+                                    name: "$paidByUser.name",
+                                    email: "$paidByUser.email",
+                                    mobileNumber: "$paidByUser.mobileNumber",
+                                },
+                                createdAt: 1,
+                            },
+                        },
+                    ],
+                    summary: [
+                        {
+                            $group: {
+                                _id: null,
+                                totalPickupPayments: {
+                                    $sum: "$amount",
+                                },
+                                totalRecords: {
+                                    $sum: 1,
+                                },
+                            },
+                        },
+                    ],
+                },
+            },
+        ]);
 
-    await PettyCashModel.updateOne(
-      {
-        isDeleted: false,
-      },
-      {
-        $set: {
-          dailyExpense: totalDailyExpense,
-        },
-      },
-    );
+        return {
+            totalPickupPayments:
+                result[0]?.summary[0]?.totalPickupPayments ?? 0,
+            totalRecords:
+                result[0]?.summary[0]?.totalRecords ?? 0,
+            payments: result[0]?.payments ?? [],
+        };
+    } catch (error: any) {
+        logger.error("Error fetching pickup payments", {
+            error: error.message,
+        });
 
-  } catch (error) {
-    console.error("Failed to update petty cash daily expense:", error);
-    throw error;
-  }
-};
-export const updatePickupPaymentsTotal = async (): Promise<void> => {
-  try {
-    const result = await PickupAssignModel.aggregate([
-      {
-        $match: {
-          isDeleted: false,
-          paymentStatus: "Paid",
-          paidBy: { $ne: null },
-        },
-      },
-      {
-        $lookup: {
-          from: User.collection.name,
-          localField: "paidBy",
-          foreignField: "_id",
-          as: "paidByUser",
-        },
-      },
-      {
-        $unwind: "$paidByUser",
-      },
-      {
-        $lookup: {
-          from: Role.collection.name,
-          localField: "paidByUser.role",
-          foreignField: "_id",
-          as: "paidByRole",
-        },
-      },
-      {
-        $unwind: "$paidByRole",
-      },
-      {
-        $match: {
-          "paidByRole.roleName": "Pickup",
-        },
-      },
-      {
-        $group: {
-          _id: null,
-          total: { $sum: "$amount" },
-        },
-      },
-    ]);
-
-    const totalPickupPayments = result[0]?.total || 0;
-
-    await PettyCashModel.updateOne(
-      { isDeleted: false },
-      {
-        $set: {
-          pickupPayments: totalPickupPayments,
-        },
-      },
-    );
-  } catch (error) {
-    console.error("Failed to update pickup payments:", error);
-    throw error;
-  }
+        throw error;
+    }
 };
