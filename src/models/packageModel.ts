@@ -11,6 +11,7 @@ export interface PackageProduct {
 
 export interface PackageBundle {
   bundleNo: number;
+  bundleMark?: string;
   netWeight: number;
   grossWeight: number;
   products: PackageProduct[];
@@ -65,6 +66,11 @@ const PackageBundleSchema = new Schema<PackageBundle>(
       type: Number,
       required: true,
       min: 1,
+    },
+
+    bundleMark: {
+      type: String,
+      trim: true,
     },
 
     netWeight: {
