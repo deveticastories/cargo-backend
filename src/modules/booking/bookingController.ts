@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import * as bookingService from "./bookingService.js";
 import { message } from "../../constants/responseMessage.js";
 import { RequestWithAuthData } from "../../@types/express";
+import mongoose from "mongoose";
 
 export const createBooking = async (
   req: RequestWithAuthData,
@@ -420,6 +421,72 @@ export const getAllBookingsOutsideUAE = async (
     return res.status(500).json({
       success: false,
       message: error?.message,
+    });
+  }
+};
+
+
+export const updateBundleMark = async (
+  req: RequestWithAuthData,
+  res: Response,
+) => {
+  const { id } = req.params;
+  const { bundleMark } = req.body;
+
+  try {
+    if (!req.userId) {
+      return res.status(401).json({
+        success: false,
+        message: message.UNAUTHORIZED,
+      });
+    }
+
+    if (
+      typeof id !== "string" ||
+      !mongoose.Types.ObjectId.isValid(id)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid booking ID",
+      });
+    }
+
+    if (
+      !Array.isArray(bundleMark) ||
+      !bundleMark.every(
+        (mark: unknown) =>
+          typeof mark === "number" &&
+          Number.isFinite(mark),
+      )
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "bundleMark must be an array of numbers",
+      });
+    }
+
+    const updatedBooking =
+      await bookingService.updateBundleMark(
+        id,
+        bundleMark,
+      );
+
+    if (!updatedBooking) {
+      return res.status(404).json({
+        success: false,
+        message: "Booking not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Bundle marks updated successfully",
+      booking: updatedBooking,
+    });
+  } catch (error: any) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
     });
   }
 };

@@ -20,6 +20,7 @@ export interface Booking extends BaseDocument {
   bundleType: "Bundle" | "Box" | "CBM" | "KG";
   bundle: number | null;
   bundleAfterPacked?: number | null;
+  bundleMark?: number[];
 
   productType: "Branded" | "Normal";
 
@@ -111,6 +112,11 @@ const BookingSchema: Schema<Booking> = new Schema({
     min: 0,
   },
 
+  bundleMark: {
+    type: [Number],
+    default: undefined,
+  },
+
   productType: {
     type: String,
     enum: ["Branded", "Normal"],
@@ -178,7 +184,6 @@ const BookingSchema: Schema<Booking> = new Schema({
 
 BookingSchema.add(BaseSchema);
 
-// Return bundle as bundleAfterPacked in API responses.
 BookingSchema.virtual("bundleAfterPacked").get(function () {
   return this.bundle;
 });

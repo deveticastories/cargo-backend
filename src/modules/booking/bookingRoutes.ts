@@ -10,6 +10,7 @@ import {
   updatePackageListStatus,
   updateStuffStatus,
   getAllBookingsOutsideUAE,
+  updateBundleMark,
 } from "./bookingController.js";
 import verifyToken from "../../middleware/verifyToken";
 
@@ -60,7 +61,6 @@ router.post("/", verifyToken, createBooking);
  *             - Ready to Ship
  *             - Repacking Required
  *         example: Ready to Ship
- *
  *       - in: query
  *         name: packageListStatus
  *         required: false
@@ -320,6 +320,55 @@ router.patch(
   "/:id/stuff-status",
   verifyToken,
   updateStuffStatus,
+);
+
+/**
+ * @swagger
+ * /api/bookings/{id}/bundle-mark:
+ *   patch:
+ *     summary: Update booking bundle marks
+ *     tags:
+ *       - Bookings
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Booking MongoDB ID
+ *         schema:
+ *           type: string
+ *         example: 665c2f8a9b12345678901234
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - bundleMark
+ *             properties:
+ *               bundleMark:
+ *                 type: array
+ *                 items:
+ *                   type: number
+ *                 example: [1, 2, 3, 4, 5]
+ *     responses:
+ *       200:
+ *         description: Bundle marks updated successfully
+ *       400:
+ *         description: Invalid booking ID or bundle marks
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Booking not found
+ *       500:
+ *         description: Internal server error
+ */
+router.patch(
+  "/:id/bundle-mark",
+  verifyToken,
+  updateBundleMark,
 );
 
 export default router;
