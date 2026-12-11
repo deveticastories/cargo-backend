@@ -10,7 +10,7 @@ import {
   updatePackageListStatus,
   updateStuffStatus,
   getAllBookingsOutsideUAE,
-  updateBundleMark,
+  bulkUpdateBundleMark,
 } from "./bookingController.js";
 import verifyToken from "../../middleware/verifyToken";
 
@@ -322,53 +322,141 @@ router.patch(
   updateStuffStatus,
 );
 
+
 /**
  * @swagger
- * /api/bookings/{id}/bundle-mark:
+ * /api/bookings/bundle-mark:
  *   patch:
- *     summary: Update booking bundle marks
+ *     summary: Bulk update bundle marks for multiple bookings
+ *     description: Update bundle marks for multiple bookings in a single request. Each booking can have its own array of bundle marks. Existing bundle marks will be replaced.
  *     tags:
  *       - Bookings
  *     security:
  *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         description: Booking MongoDB ID
- *         schema:
- *           type: string
- *         example: 665c2f8a9b12345678901234
+ *
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             required:
- *               - bundleMark
- *             properties:
- *               bundleMark:
- *                 type: array
- *                 items:
- *                   type: number
- *                 example: [1, 2, 3, 4, 5]
+ *             type: array
+ *             minItems: 1
+ *             items:
+ *               type: object
+ *               required:
+ *                 - bookingId
+ *                 - bundleMark
+ *               properties:
+ *                 bookingId:
+ *                   type: string
+ *                   description: MongoDB ObjectId of the booking
+ *                   example: "665c2f8a9b12345678901234"
+ *                 bundleMark:
+ *                   type: array
+ *                   description: Array of bundle mark numbers for this booking
+ *                   items:
+ *                     type: number
+ *                   example: [101, 102, 103]
+ *           example:
+ *             - bookingId: "665c2f8a9b12345678901234"
+ *               bundleMark: [101, 102]
+ *             - bookingId: "665c2f8a9b12345678901235"
+ *               bundleMark: [103, 104, 105]
+ *             - bookingId: "665c2f8a9b12345678901236"
+ *               bundleMark: [106, 107]
+ *
  *     responses:
  *       200:
  *         description: Bundle marks updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Bundle marks updated successfully
+ *                 count:
+ *                   type: integer
+ *                   example: 3
+ *                 bookings:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       bookingId:
+ *                         type: string
+ *                         example: "BKG-0001"
+ *                       bundleMark:
+ *                         type: array
+ *                         items:
+ *                           type: number
+ *                         example: [101, 102]
+ *
  *       400:
- *         description: Invalid booking ID or bundle marks
+ *         description: Invalid request body, booking ID, duplicate booking ID, or bundle marks
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 message:
+ *                   type: string
+ *                   example: Each item must contain a valid bookingId
+ *
  *       401:
  *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 message:
+ *                   type: string
+ *                   example: Unauthorized
+ *
  *       404:
- *         description: Booking not found
+ *         description: One or more bookings not found or deleted
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 message:
+ *                   type: string
+ *                   example: "Bookings not found: 665c2f8a9b12345678901234"
+ *
  *       500:
  *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 message:
+ *                   type: string
+ *                   example: Internal server error
  */
 router.patch(
-  "/:id/bundle-mark",
+  "/bundle-mark",
   verifyToken,
-  updateBundleMark,
+  bulkUpdateBundleMark,
 );
+
 
 export default router;

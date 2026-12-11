@@ -424,14 +424,11 @@ export const getAllBookingsOutsideUAE = async (
     });
   }
 };
-
-
-export const updateBundleMark = async (
+export const bulkUpdateBundleMark = async (
   req: RequestWithAuthData,
   res: Response,
 ) => {
-  const { id } = req.params;
-  const { bundleMark } = req.body;
+  const updates = req.body;
 
   try {
     if (!req.userId) {
@@ -441,50 +438,64 @@ export const updateBundleMark = async (
       });
     }
 
-    if (
-      typeof id !== "string" ||
-      !mongoose.Types.ObjectId.isValid(id)
-    ) {
+    if (!Array.isArray(updates) || updates.length === 0) {
       return res.status(400).json({
         success: false,
-        message: "Invalid booking ID",
+        message: "Request body must be a non-empty array",
       });
     }
 
-    if (
-      !Array.isArray(bundleMark) ||
-      !bundleMark.every(
-        (mark: unknown) =>
-          typeof mark === "number" &&
-          Number.isFinite(mark),
-      )
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "bundleMark must be an array of numbers",
-      });
+    const seenBookingIds = new Set<string>();
+
+    for (const item of updates) {
+      if (
+        !item ||
+        typeof item.bookingId !== "string" ||
+        !mongoose.Types.ObjectId.isValid(item.bookingId)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Each item must contain a valid bookingId",
+        });
+      }
+
+      if (seenBookingIds.has(item.bookingId)) {
+        return res.status(400).json({
+          success: false,
+          message: `Duplicate bookingId: ${item.bookingId}`,
+        });
+      }
+
+      seenBookingIds.add(item.bookingId);
+
+      if (
+        !Array.isArray(item.bundleMark) ||
+        !item.bundleMark.every(
+          (mark: unknown) =>
+            typeof mark === "number" &&
+            Number.isFinite(mark),
+        )
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: `Invalid bundleMark for booking ${item.bookingId}`,
+        });
+      }
     }
 
-    const updatedBooking =
-      await bookingService.updateBundleMark(
-        id,
-        bundleMark,
-      );
-
-    if (!updatedBooking) {
-      return res.status(404).json({
-        success: false,
-        message: "Booking not found",
-      });
-    }
+    const result =
+      await bookingService.bulkUpdateBundleMark(updates);
 
     return res.status(200).json({
       success: true,
       message: "Bundle marks updated successfully",
-      booking: updatedBooking,
+      count: result.updatedBookings.length,
+      bookings: result.updatedBookings,
     });
   } catch (error: any) {
-    return res.status(500).json({
+    const isNotFound = error.message.startsWith("Bookings not found:");
+
+    return res.status(isNotFound ? 404 : 500).json({
       success: false,
       message: error.message,
     });
