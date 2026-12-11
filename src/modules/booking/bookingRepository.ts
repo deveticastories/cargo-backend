@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Booking, {
   BookingDocument,
 } from "../../models/bookingModel";
@@ -445,23 +446,64 @@ export const findAllContainersStuffedOutsideUAE = async () => {
   }
 };
 
-export const updateBundleMark = async (
-  bookingId: string,
-  bundleMark: number[],
-): Promise<BookingDocument | null> => {
-  return Booking.findOneAndUpdate(
-    {
-      _id: bookingId,
-      isDeleted: false,
-    },
-    {
-      $set: {
-        bundleMark,
+export interface BulkBundleMarkInput {
+  bookingId: string;
+  bundleMark: number[];
+}
+
+export const bulkUpdateBundleMark = async (
+  updates: BulkBundleMarkInput[],
+): Promise<{
+  updatedBookings: BookingDocument[];
+  missingBookingIds: string[];
+}> => {
+  const bookingIds = updates.map(
+    (item) => new mongoose.Types.ObjectId(item.bookingId),
+  );
+
+  const existingBookings = await Booking.find({
+    _id: { $in: bookingIds },
+    isDeleted: false,
+  }).select("_id");
+
+  const existingIds = new Set(
+    existingBookings.map((booking) => booking._id.toString()),
+  );
+
+  const missingBookingIds = updates
+    .filter((item) => !existingIds.has(item.bookingId))
+    .map((item) => item.bookingId);
+
+  if (missingBookingIds.length > 0) {
+    return {
+      updatedBookings: [],
+      missingBookingIds,
+    };
+  }
+
+  await Booking.bulkWrite(
+    updates.map((item) => ({
+      updateOne: {
+        filter: {
+          _id: new mongoose.Types.ObjectId(item.bookingId),
+          isDeleted: false,
+        },
+        update: {
+          $set: {
+            bundleMark: item.bundleMark,
+          },
+        },
       },
-    },
-    {
-      new: true,
-      runValidators: true,
-    },
-  ).exec();
+    })),
+  );
+
+  const updatedBookings = await Booking.find({
+    _id: { $in: bookingIds },
+    isDeleted: false,
+  }).exec();
+
+  return {
+    updatedBookings,
+    missingBookingIds: [],
+  };
 };
