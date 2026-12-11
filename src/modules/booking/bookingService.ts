@@ -324,3 +324,37 @@ export const updateStuffStatus = async (
 export const getAllBookingsOutsideUAE = async () => {
   return await bookingRepository.findAllContainersStuffedOutsideUAE();
 };
+export const updateBundleMark = async (
+  bookingId: string,
+  bundleMark: number[],
+): Promise<BookingDocument | null> => {
+  try {
+    logger.info("Updating booking bundle marks", {
+      bookingId,
+      bundleMark,
+    });
+
+    const updatedBooking =
+      await bookingRepository.updateBundleMark(
+        bookingId,
+        bundleMark,
+      );
+
+    if (!updatedBooking) {
+      throw new Error("Booking not found");
+    }
+
+    logger.info("Booking bundle marks updated successfully", {
+      bookingId,
+    });
+
+    return updatedBooking;
+  } catch (error: any) {
+    logger.error("Error updating booking bundle marks", {
+      bookingId,
+      error: error.message,
+    });
+
+    throw new Error(error.message);
+  }
+};

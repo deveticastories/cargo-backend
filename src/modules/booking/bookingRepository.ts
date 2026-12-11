@@ -444,3 +444,24 @@ export const findAllContainersStuffedOutsideUAE = async () => {
     throw error;
   }
 };
+
+export const updateBundleMark = async (
+  bookingId: string,
+  bundleMark: number[],
+): Promise<BookingDocument | null> => {
+  return Booking.findOneAndUpdate(
+    {
+      _id: bookingId,
+      isDeleted: false,
+    },
+    {
+      $set: {
+        bundleMark,
+      },
+    },
+    {
+      new: true,
+      runValidators: true,
+    },
+  ).exec();
+};
