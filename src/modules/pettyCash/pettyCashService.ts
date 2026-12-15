@@ -66,6 +66,9 @@ export const updatePettyCashBalance = async (): Promise<void> => {
 
 export const updatePettyCashInHandTotal = async (): Promise<void> => {
     try {
+        console.log("========== UPDATE PETTY CASH IN HAND START ==========");
+
+
         const result = await CreditNoteModel.aggregate([
             {
                 $match: {
@@ -82,9 +85,11 @@ export const updatePettyCashInHandTotal = async (): Promise<void> => {
             },
         ]);
 
+
         const totalCreditNotes = result[0]?.total ?? 0;
 
-        await PettyCashModel.updateOne(
+
+        const updateResult = await PettyCashModel.updateOne(
             {
                 isDeleted: false,
             },
@@ -95,8 +100,15 @@ export const updatePettyCashInHandTotal = async (): Promise<void> => {
             },
         );
 
+
+
         await updatePettyCashBalance();
+
+
     } catch (error: any) {
+        console.error("Error Message:", error.message);
+        console.error("Full Error:", error);
+
         logger.error("Failed to update petty cash in hand", {
             error: error.message,
         });
