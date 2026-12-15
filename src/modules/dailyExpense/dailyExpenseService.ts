@@ -4,6 +4,7 @@ import {
   DailyExpenseDocument,
 } from "../../models/dailyExpenseModel.js";
 import * as dailyExpenseRepository from "./dailyExpenseRepository.js";
+import { updateDailyExpenseTotal } from "../pettyCash/pettyCashService.js";
 
 export const createDailyExpense = async (
   expenseData: Partial<DailyExpenseDocument>,
@@ -16,6 +17,7 @@ export const createDailyExpense = async (
       updatedBy: createdBy,
     });
 
+    await updateDailyExpenseTotal();
 
     return expense;
   } catch (error: any) {
@@ -24,7 +26,6 @@ export const createDailyExpense = async (
     );
   }
 };
-
 
 export const updateDailyExpense = async (
   id: string,
@@ -42,12 +43,13 @@ export const updateDailyExpense = async (
         ...expenseData,
         updatedBy,
       },
-    ); 
+    );
 
     if (!expense) {
       throw new Error("Daily expense not found");
     }
 
+    await updateDailyExpenseTotal();
 
     return expense;
   } catch (error: any) {
@@ -56,6 +58,7 @@ export const updateDailyExpense = async (
     );
   }
 };
+
 export const getDailyExpenseById = async (
   id: string,
 ): Promise<DailyExpenseDocument | null> => {
@@ -64,10 +67,12 @@ export const getDailyExpenseById = async (
   }
 
   return dailyExpenseRepository.findById(id);
-}
+};
+
 export const getAllDailyExpenses = async (): Promise<DailyExpenseDocument[]> => {
   return dailyExpenseRepository.getAllDailyExpenses();
 };
+
 export const deleteDailyExpense = async (
   id: string,
   deletedBy: mongoose.Types.ObjectId,
@@ -85,6 +90,8 @@ export const deleteDailyExpense = async (
     if (!expense) {
       throw new Error("Daily expense not found");
     }
+
+    await updateDailyExpenseTotal();
 
     return expense;
   } catch (error: any) {

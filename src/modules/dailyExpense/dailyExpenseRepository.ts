@@ -86,3 +86,25 @@ export const deleteDailyExpense = async (
   ).exec();
 };
 
+export const updateAmountByReference = async (
+    referenceId: mongoose.Types.ObjectId,
+    amount: number,
+    updatedBy: string,
+) => {
+    return await DailyExpense.findOneAndUpdate(
+        {
+            referenceType: "PickupAssign",
+            referenceId,
+            isDeleted: false,
+        },
+        {
+            $set: {
+                amount,
+                updatedBy: new mongoose.Types.ObjectId(updatedBy),
+            },
+        },
+        {
+            new: true,
+        },
+    );
+};
