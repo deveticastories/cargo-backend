@@ -84,6 +84,7 @@ export const updatePettyCashInHandTotal = async (): Promise<void> => {
                 },
             },
         ]);
+        console.log('result', result);
 
 
         const totalCreditNotes = result[0]?.total ?? 0;
@@ -379,6 +380,36 @@ export const getPickupPayments = async () => {
         };
     } catch (error: any) {
         logger.error("Error fetching pickup payments", {
+            error: error.message,
+        });
+
+        throw error;
+    }
+};
+export const refreshPettyCashTotals = async (): Promise<void> => {
+    try {
+        logger.info("Starting petty cash refresh");
+
+        await updatePettyCashInHandTotal();
+
+        await updateDailyExpenseTotal();
+
+        await updatePickupPaymentsTotal();
+
+        await updatePettyCashBalance();
+
+        const updatedPettyCash = await PettyCashModel.findOne({
+            isDeleted: false,
+        }).lean();
+
+        logger.info("Petty cash refresh completed", {
+            pettyCashInHand: updatedPettyCash?.pettyCashInHand,
+            dailyExpense: updatedPettyCash?.dailyExpense,
+            pickupPayments: updatedPettyCash?.pickupPayments,
+            balanceAfterExpenses: updatedPettyCash?.balanceAfterExpenses,
+        });
+    } catch (error: any) {
+        logger.error("Petty cash refresh failed", {
             error: error.message,
         });
 
