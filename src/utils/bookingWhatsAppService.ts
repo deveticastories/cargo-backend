@@ -179,7 +179,7 @@ export const sendPackageListAddedWhatsAppNotification = async (
                     }),
                 });
 
-               
+
             } catch (error: any) {
                 logger.error(
                     `Package list WhatsApp notification failed | Booking: ${booking.bookingId} | To: ${to} | Code: ${error?.code} | Message: ${error?.message}`,
@@ -196,10 +196,14 @@ export const sendStuffedWhatsAppNotification = async (
     booking: BookingDocument,
 ): Promise<void> => {
     try {
-        const templateSid = process.env.TWILIO_STUFF_STATUS_TEMPLATE_SID;
+       
+
+        const templateSid = process.env.TWILIO_STUFFED_TEMPLATE_SID;
         const from = process.env.TWILIO_WHATSAPP_FROM;
 
+    
         if (!templateSid || !from) {
+            console.log("ERROR: Stuffing WhatsApp template SID or sender is missing");
             logger.error("Stuffing WhatsApp template SID or sender is missing");
             return;
         }
@@ -215,47 +219,70 @@ export const sendStuffedWhatsAppNotification = async (
             }),
         ]);
 
+
         const recipients = new Map<string, string>();
 
         for (const customer of [sender, receiver]) {
-            if (!customer?.whatsapp) continue;
+            if (!customer?.whatsapp) {
+                console.log("Skipping customer: WhatsApp number missing");
+                continue;
+            }
 
             try {
                 const phone = normalizeWhatsAppNumber(customer.whatsapp);
 
+
+
                 if (!recipients.has(phone)) {
                     recipients.set(phone, customer.name || "Customer");
+                } else {
+                    console.log("Duplicate WhatsApp number skipped:", phone);
                 }
             } catch (error: any) {
+
+
                 logger.warn(
                     `Invalid WhatsApp number for booking ${booking.bookingId}: ${error?.message}`,
                 );
             }
         }
 
+
         for (const [to, customerName] of recipients) {
             try {
-                await twilioClient.messages.create({
+                const contentVariables = {
+                    "1": customerName,
+                    "2": booking.bookingId,
+                    "3": "Stuffed",
+                };
+
+                ;
+
+                const response = await twilioClient.messages.create({
                     from,
                     to,
                     contentSid: templateSid,
-                    contentVariables: JSON.stringify({
-                        "1": customerName,
-                        "2": booking.bookingId,
-                        "3": "Stuffed",
-                    }),
+                    contentVariables: JSON.stringify(contentVariables),
                 });
+
+
 
                 logger.info(
                     `Stuffed WhatsApp notification sent for booking ${booking.bookingId} to ${to}`,
                 );
             } catch (error: any) {
+
+
                 logger.error(
                     `Stuffed WhatsApp notification failed for ${booking.bookingId} to ${to}: ${error?.message}`,
                 );
             }
         }
+
+
     } catch (error: any) {
+
+
         logger.error(
             `Stuffed WhatsApp notification failed for booking ${booking.bookingId}: ${error?.message}`,
         );
