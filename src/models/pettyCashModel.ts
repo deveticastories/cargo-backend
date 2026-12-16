@@ -6,6 +6,7 @@ export interface PettyCash extends BaseDocument {
     balanceAfterExpenses: number;
     pickupPayments: number;
     dailyExpense: number;
+    salesmanPayments: number;
 }
 
 export type PettyCashDocument = PettyCash & Document;
@@ -27,6 +28,11 @@ const PettyCashSchema: Schema = new Schema({
         default: 0,
     },
     dailyExpense: {
+        type: Number,
+        required: true,
+        default: 0,
+    },
+    salesmanPayments: {
         type: Number,
         required: true,
         default: 0,

@@ -19,6 +19,7 @@ export const initializePettyCash = async () => {
                 balanceAfterExpenses: 0,
                 pickupPayments: 0,
                 dailyExpense: 0,
+                salesmanPayments: 0,
             });
 
             logger.info("Petty cash initialized successfully");
@@ -27,6 +28,7 @@ export const initializePettyCash = async () => {
         await updatePettyCashInHandTotal();
         await updateDailyExpenseTotal();
         await updatePickupPaymentsTotal();
+        await updateSalesmanPaymentsTotal();
 
         return pettyCash;
     } catch (error: any) {
@@ -39,9 +41,7 @@ export const initializePettyCash = async () => {
 };
 
 export const updatePettyCashBalance = async (): Promise<void> => {
-    const pettyCash = await PettyCashModel.findOne({
-        isDeleted: false,
-    });
+    const pettyCash = await PettyCashModel.findOne({ isDeleted: false });
 
     if (!pettyCash) {
         throw new Error("PETTY_CASH_NOT_FOUND");
@@ -49,26 +49,20 @@ export const updatePettyCashBalance = async (): Promise<void> => {
 
     const balanceAfterExpenses =
         pettyCash.pettyCashInHand -
-        (pettyCash.dailyExpense + pettyCash.pickupPayments);
+        (pettyCash.dailyExpense +
+            pettyCash.pickupPayments +
+            pettyCash.salesmanPayments);
 
     await PettyCashModel.updateOne(
-        {
-            _id: pettyCash._id,
-            isDeleted: false,
-        },
-        {
-            $set: {
-                balanceAfterExpenses,
-            },
-        },
+        { _id: pettyCash._id, isDeleted: false },
+        { $set: { balanceAfterExpenses } },
     );
+
+    logger.info("Petty cash balance updated", { balanceAfterExpenses });
 };
 
 export const updatePettyCashInHandTotal = async (): Promise<void> => {
     try {
-        console.log("========== UPDATE PETTY CASH IN HAND START ==========");
-
-
         const result = await CreditNoteModel.aggregate([
             {
                 $match: {
@@ -84,13 +78,10 @@ export const updatePettyCashInHandTotal = async (): Promise<void> => {
                 },
             },
         ]);
-        console.log('result', result);
-
 
         const totalCreditNotes = result[0]?.total ?? 0;
 
-
-        const updateResult = await PettyCashModel.updateOne(
+        await PettyCashModel.updateOne(
             {
                 isDeleted: false,
             },
@@ -101,15 +92,8 @@ export const updatePettyCashInHandTotal = async (): Promise<void> => {
             },
         );
 
-
-
         await updatePettyCashBalance();
-
-
     } catch (error: any) {
-        console.error("Error Message:", error.message);
-        console.error("Full Error:", error);
-
         logger.error("Failed to update petty cash in hand", {
             error: error.message,
         });
@@ -266,12 +250,66 @@ export const updatePickupPaymentsTotal = async (): Promise<void> => {
     }
 };
 
+export const updateSalesmanPaymentsTotal = async (): Promise<void> => {
+    try {
+        const result = await CreditNoteModel.aggregate([
+            {
+                $match: {
+                    isDeleted: false,
+                    status: true,
+                    assigned: "Salesman",
+                },
+            },
+            {
+                $group: {
+                    _id: null,
+                    total: {
+                        $sum: "$amount",
+                    },
+                },
+            },
+        ]);
+
+        const totalSalesmanPayments = result[0]?.total ?? 0;
+
+        const pettyCash = await PettyCashModel.findOne({
+            isDeleted: false,
+        });
+
+        if (!pettyCash) {
+            throw new Error("PETTY_CASH_NOT_FOUND");
+        }
+
+        await PettyCashModel.updateOne(
+            {
+                _id: pettyCash._id,
+                isDeleted: false,
+            },
+            {
+                $set: {
+                    salesmanPayments: totalSalesmanPayments,
+                },
+            },
+        );
+
+        logger.info("Salesman payments total updated", {
+            totalSalesmanPayments,
+        });
+    } catch (error: any) {
+        logger.error("Failed to update salesman payments", {
+            error: error.message,
+        });
+
+        throw error;
+    }
+};
+
 export const getPettyCashDetails = async () => {
     const pettyCash = await PettyCashModel.findOne({
         isDeleted: false,
     })
         .select(
-            "pettyCashInHand balanceAfterExpenses pickupPayments dailyExpense",
+            "pettyCashInHand balanceAfterExpenses pickupPayments dailyExpense salesmanPayments",
         )
         .lean();
 
@@ -386,15 +424,15 @@ export const getPickupPayments = async () => {
         throw error;
     }
 };
+
 export const refreshPettyCashTotals = async (): Promise<void> => {
     try {
         logger.info("Starting petty cash refresh");
 
         await updatePettyCashInHandTotal();
-
         await updateDailyExpenseTotal();
-
         await updatePickupPaymentsTotal();
+        await updateSalesmanPaymentsTotal();
 
         await updatePettyCashBalance();
 
@@ -406,6 +444,7 @@ export const refreshPettyCashTotals = async (): Promise<void> => {
             pettyCashInHand: updatedPettyCash?.pettyCashInHand,
             dailyExpense: updatedPettyCash?.dailyExpense,
             pickupPayments: updatedPettyCash?.pickupPayments,
+            salesmanPayments: updatedPettyCash?.salesmanPayments,
             balanceAfterExpenses: updatedPettyCash?.balanceAfterExpenses,
         });
     } catch (error: any) {

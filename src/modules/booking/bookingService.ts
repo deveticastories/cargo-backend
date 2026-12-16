@@ -300,22 +300,35 @@ export const updateStuffStatus = async (
   updatedBy?: string,
 ): Promise<BookingDocument | null> => {
   try {
+
     const booking = await bookingRepository.changeStuffStatus(
       id,
       stuffStatus,
       updatedBy,
     );
 
+    console.log("Booking Found:", !!booking);
+
     if (!booking) {
       throw new Error("Booking not found");
     }
 
+
+
     if (stuffStatus === "Stuffed") {
+      console.log("Stuff status is Stuffed. Sending WhatsApp notification...");
+
       await sendStuffedWhatsAppNotification(booking);
+
+    } else {
+      console.log("WhatsApp notification skipped. Status:", stuffStatus);
     }
+
 
     return booking;
   } catch (error: any) {
+
+
     throw new Error(
       error?.message || "Failed to update stuffing status",
     );

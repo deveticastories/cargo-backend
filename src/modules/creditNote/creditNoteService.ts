@@ -1,111 +1,115 @@
 
 import mongoose from "mongoose";
 import {
-  CreditNoteDocument,
+    CreditNoteDocument,
 } from "../../models/creditNoteModel.js";
 import * as creditNoteRepository from "./creditNoteRepository.js";
 import {
-  updatePettyCashInHandTotal,
+    updatePettyCashInHandTotal,
+    updateSalesmanPaymentsTotal,
 } from "../pettyCash/pettyCashService.js";
 
 export const createCreditNote = async (
-  data: Partial<CreditNoteDocument>,
-  createdBy: mongoose.Types.ObjectId,
+    data: Partial<CreditNoteDocument>,
+    createdBy: mongoose.Types.ObjectId,
 ): Promise<CreditNoteDocument> => {
-  try {
-    const creditNote = await creditNoteRepository.create({
-      ...data,
-      createdBy,
-      updatedBy: createdBy,
-    });
+    try {
+        const creditNote = await creditNoteRepository.create({
+            ...data,
+            createdBy,
+            updatedBy: createdBy,
+        });
 
-    await updatePettyCashInHandTotal();
+        await updatePettyCashInHandTotal();
+        await updateSalesmanPaymentsTotal();
 
-    return creditNote;
-  } catch (error: any) {
-    throw new Error(
-      error?.message || "Failed to create credit note",
-    );
-  }
+        return creditNote;
+    } catch (error: any) {
+        throw new Error(
+            error?.message || "Failed to create credit note",
+        );
+    }
 };
 
 export const getAllCreditNotes = async () => {
-  const creditNotes =
-    await creditNoteRepository.getAllCreditNotes();
+    const creditNotes =
+        await creditNoteRepository.getAllCreditNotes();
 
-  return {
-    totalCreditNotes: creditNotes.length,
-    creditNoteList: creditNotes,
-  };
+    return {
+        totalCreditNotes: creditNotes.length,
+        creditNoteList: creditNotes,
+    };
 };
 
 export const getCreditNoteById = async (
-  id: string,
+    id: string,
 ): Promise<CreditNoteDocument | null> => {
-  if (!mongoose.Types.ObjectId.isValid(id)) {
-    throw new Error("Invalid Credit Note ID");
-  }
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        throw new Error("Invalid Credit Note ID");
+    }
 
-  return creditNoteRepository.findById(id);
+    return creditNoteRepository.findById(id);
 };
 
 export const editCreditNote = async (
-  id: string,
-  data: Partial<CreditNoteDocument>,
-  updatedBy: mongoose.Types.ObjectId,
+    id: string,
+    data: Partial<CreditNoteDocument>,
+    updatedBy: mongoose.Types.ObjectId,
 ): Promise<CreditNoteDocument> => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      throw new Error("Invalid Credit Note ID");
+    try {
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            throw new Error("Invalid Credit Note ID");
+        }
+
+        const creditNote = await creditNoteRepository.updateById(
+            id,
+            {
+                ...data,
+                updatedBy,
+                userUpdatedDate: new Date(),
+            },
+        );
+
+        if (!creditNote) {
+            throw new Error("Credit Note not found");
+        }
+
+        await updatePettyCashInHandTotal();
+        await updateSalesmanPaymentsTotal();
+
+        return creditNote;
+    } catch (error: any) {
+        throw new Error(
+            error?.message || "Failed to update credit note",
+        );
     }
-
-    const creditNote = await creditNoteRepository.updateById(
-      id,
-      {
-        ...data,
-        updatedBy,
-        userUpdatedDate: new Date(),
-      },
-    );
-
-    if (!creditNote) {
-      throw new Error("Credit Note not found");
-    }
-
-    await updatePettyCashInHandTotal();
-
-    return creditNote;
-  } catch (error: any) {
-    throw new Error(
-      error?.message || "Failed to update credit note",
-    );
-  }
 };
 
 export const deleteCreditNote = async (
-  id: string,
-  deletedBy?: mongoose.Types.ObjectId,
+    id: string,
+    deletedBy?: mongoose.Types.ObjectId,
 ): Promise<CreditNoteDocument> => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      throw new Error("Invalid Credit Note ID");
+    try {
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            throw new Error("Invalid Credit Note ID");
+        }
+
+        const creditNote = await creditNoteRepository.deleteCreditNote(
+            id,
+            deletedBy,
+        );
+
+        if (!creditNote) {
+            throw new Error("Credit Note not found");
+        }
+
+        await updatePettyCashInHandTotal();
+        await updateSalesmanPaymentsTotal();
+
+        return creditNote;
+    } catch (error: any) {
+        throw new Error(
+            error?.message || "Failed to delete credit note",
+        );
     }
-
-    const creditNote = await creditNoteRepository.deleteCreditNote(
-      id,
-      deletedBy,
-    );
-
-    if (!creditNote) {
-      throw new Error("Credit Note not found");
-    }
-
-    await updatePettyCashInHandTotal();
-
-    return creditNote;
-  } catch (error: any) {
-    throw new Error(
-      error?.message || "Failed to delete credit note",
-    );
-  }
 };
