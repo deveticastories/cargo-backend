@@ -18,9 +18,8 @@ export const createCreditNote = async (
       return;
     }
 
-    const { amount, description, assigned } = req.body;
+    const { amount, description, assigned, salesman } = req.body;
 
-    // Validate amount
     if (
       amount === undefined ||
       amount === null ||
@@ -35,8 +34,11 @@ export const createCreditNote = async (
       return;
     }
 
-    // Validate assigned
-    const validAssigned = ["Our Pickup Boy", "Other"];
+    const validAssigned = [
+      "Our Pickup Boy",
+      "Other",
+      "Salesman",
+    ];
 
     if (
       assigned !== undefined &&
@@ -44,17 +46,46 @@ export const createCreditNote = async (
     ) {
       res.status(400).json({
         success: false,
-        message: "Invalid assigned value. Allowed values: Our Pickup Boy, Other",
+        message: "Invalid assigned value. Allowed values: Our Pickup Boy, Salesman, Other",
       });
       return;
     }
 
-    // Create credit note
+    if (assigned === "Salesman" && !salesman) {
+      res.status(400).json({
+        success: false,
+        message: "Salesman is required when assigned is Salesman",
+      });
+      return;
+    }
+
+    if (salesman && !mongoose.Types.ObjectId.isValid(salesman)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid salesman ID",
+      });
+      return;
+    }
+
+    if (
+      assigned !== "Salesman" &&
+      salesman
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Salesman can only be provided when assigned is Salesman",
+      });
+      return;
+    }
+
     const creditNote = await creditNoteService.createCreditNote(
       {
         amount: Number(amount),
         ...(description !== undefined && { description }),
         ...(assigned !== undefined && { assigned }),
+        ...(salesman && {
+          salesman: new mongoose.Types.ObjectId(salesman),
+        }),
       },
       req.userId,
     );
@@ -160,7 +191,7 @@ export const editCreditNote = async (
     }
 
     const { id } = req.params;
-    const { amount, description } = req.body;
+    const { amount, description, assigned, salesman } = req.body;
 
     if (Array.isArray(id) || !mongoose.isValidObjectId(id)) {
       res.status(400).json({
@@ -184,7 +215,59 @@ export const editCreditNote = async (
       }
     }
 
-    if (amount === undefined && description === undefined) {
+    const validAssigned = [
+      "Our Pickup Boy",
+      "Salesman",
+      "Other",
+    ];
+
+    if (
+      assigned !== undefined &&
+      !validAssigned.includes(assigned)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid assigned value. Allowed values: Our Pickup Boy, Salesman, Other",
+      });
+      return;
+    }
+
+    if (salesman !== undefined && salesman !== null && salesman !== "") {
+      if (!mongoose.isValidObjectId(salesman)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid salesman ID",
+        });
+        return;
+      }
+    }
+
+    if (assigned === "Salesman" && !salesman) {
+      res.status(400).json({
+        success: false,
+        message: "Salesman is required when assigned is Salesman",
+      });
+      return;
+    }
+
+    if (
+      assigned !== undefined &&
+      assigned !== "Salesman" &&
+      salesman
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Salesman can only be provided when assigned is Salesman",
+      });
+      return;
+    }
+
+    if (
+      amount === undefined &&
+      description === undefined &&
+      assigned === undefined &&
+      salesman === undefined
+    ) {
       res.status(400).json({
         success: false,
         message: message.CREDIT_NOTE_UPDATE_DATA_REQUIRED,
@@ -197,6 +280,12 @@ export const editCreditNote = async (
       {
         ...(amount !== undefined && { amount: Number(amount) }),
         ...(description !== undefined && { description }),
+        ...(assigned !== undefined && { assigned }),
+        ...(salesman !== undefined && {
+          salesman: salesman
+            ? new mongoose.Types.ObjectId(salesman)
+            : undefined,
+        }),
       },
       req.userId,
     );

@@ -1,15 +1,35 @@
-
 import mongoose from "mongoose";
 import DailyExpense, {
   DailyExpenseDocument,
-} from "../../models/dailyExpenseModel";
+} from "../../models/dailyExpenseModel.js";
+
+const userPopulate = [
+  {
+    path: "createdBy",
+    select: "name empId contact email",
+    populate: {
+      path: "role",
+      select: "roleName modules",
+    },
+  },
+  {
+    path: "updatedBy",
+    select: "name empId contact email",
+    populate: {
+      path: "role",
+      select: "roleName modules",
+    },
+  },
+];
 
 export const create = async (
   data: Partial<DailyExpenseDocument>,
   session?: mongoose.ClientSession,
 ): Promise<DailyExpenseDocument> => {
   const expense = new DailyExpense(data);
-  return expense.save({ session });
+  await expense.save({ session });
+  await expense.populate(userPopulate);
+  return expense;
 };
 
 export const findById = async (
@@ -20,9 +40,11 @@ export const findById = async (
     _id: id,
     isDeleted: false,
   })
+    .populate(userPopulate)
     .session(session ?? null)
     .exec();
 };
+
 export const findByReference = async (
   referenceId: mongoose.Types.ObjectId,
 ): Promise<DailyExpenseDocument | null> => {
@@ -30,12 +52,16 @@ export const findByReference = async (
     referenceType: "PickupAssign",
     referenceId,
     isDeleted: false,
-  }).exec();
+  })
+    .populate(userPopulate)
+    .exec();
 };
+
 export const getAllDailyExpenses = async (
   session?: mongoose.ClientSession,
 ): Promise<DailyExpenseDocument[]> => {
   return DailyExpense.find({ isDeleted: false })
+    .populate(userPopulate)
     .sort({ date: -1, createdAt: -1 })
     .session(session ?? null)
     .exec();
@@ -59,7 +85,9 @@ export const updateById = async (
       runValidators: true,
       session,
     },
-  ).exec();
+  )
+    .populate(userPopulate)
+    .exec();
 };
 
 export const deleteDailyExpense = async (
@@ -83,28 +111,33 @@ export const deleteDailyExpense = async (
       returnDocument: "after",
       session,
     },
-  ).exec();
+  )
+    .populate(userPopulate)
+    .exec();
 };
 
 export const updateAmountByReference = async (
-    referenceId: mongoose.Types.ObjectId,
-    amount: number,
-    updatedBy: string,
+  referenceId: mongoose.Types.ObjectId,
+  amount: number,
+  updatedBy: string,
 ) => {
-    return await DailyExpense.findOneAndUpdate(
-        {
-            referenceType: "PickupAssign",
-            referenceId,
-            isDeleted: false,
-        },
-        {
-            $set: {
-                amount,
-                updatedBy: new mongoose.Types.ObjectId(updatedBy),
-            },
-        },
-        {
-            new: true,
-        },
-    );
+  return DailyExpense.findOneAndUpdate(
+    {
+      referenceType: "PickupAssign",
+      referenceId,
+      isDeleted: false,
+    },
+    {
+      $set: {
+        amount,
+        updatedBy: new mongoose.Types.ObjectId(updatedBy),
+        userUpdatedDate: new Date(),
+      },
+    },
+    {
+      new: true,
+    },
+  )
+    .populate(userPopulate)
+    .exec();
 };

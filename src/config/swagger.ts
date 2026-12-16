@@ -2233,8 +2233,20 @@ const swaggerOptions: swaggerJSDoc.Options = {
               type: "string",
               example: "Credit note for customer refund",
             },
+            assigned: {
+              type: "string",
+              enum: ["Our Pickup Boy", "Salesman", "Other"],
+              default: "Other",
+              example: "Salesman",
+            },
+            salesman: {
+              type: "string",
+              description: "User ID of the assigned salesman",
+              example: "675abc123456789012345678",
+            },
           },
         },
+
         UpdateCreditNoteRequest: {
           type: "object",
           minProperties: 1,
@@ -2247,6 +2259,17 @@ const swaggerOptions: swaggerJSDoc.Options = {
             description: {
               type: "string",
               example: "Updated credit note description",
+            },
+            assigned: {
+              type: "string",
+              enum: ["Our Pickup Boy", "Salesman", "Other"],
+              example: "Salesman",
+            },
+            salesman: {
+              type: "string",
+              nullable: true,
+              description: "User ID of the assigned salesman",
+              example: "675abc123456789012345678",
             },
           },
         },
