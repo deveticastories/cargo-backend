@@ -50,8 +50,7 @@ export const updatePettyCashBalance = async (): Promise<void> => {
     const balanceAfterExpenses =
         pettyCash.pettyCashInHand -
         (pettyCash.dailyExpense +
-            pettyCash.pickupPayments +
-            pettyCash.salesmanPayments);
+            pettyCash.pickupPayments);
 
     await PettyCashModel.updateOne(
         { _id: pettyCash._id, isDeleted: false },
@@ -463,7 +462,7 @@ export const getSalesmanPayments = async () => {
                     isDeleted: false,
                     status: true,
                     assigned: "Salesman",
-                    
+
                 },
             },
             {
