@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import verifyToken from "../../middleware/verifyToken";
 import * as pettyCashController from "./pettyCashController";
@@ -42,6 +41,29 @@ router.get(
  *     responses:
  *       200:
  *         description: Pickup payments fetched successfully
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+router.get(
+    "/pickup-payments",
+    verifyToken,
+    pettyCashController.getPickupPayments,
+);
+
+/**
+ * @swagger
+ * /api/petty-cash/salesman-payments:
+ *   get:
+ *     summary: Get salesman credit notes and total salesman payments
+ *     tags:
+ *       - Petty Cash
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Salesman payments fetched successfully
  *         content:
  *           application/json:
  *             schema:
@@ -52,13 +74,13 @@ router.get(
  *                   example: true
  *                 message:
  *                   type: string
- *                   example: Pickup payments fetched successfully.
+ *                   example: Salesman payments fetched successfully.
  *                 data:
  *                   type: object
  *                   properties:
- *                     totalPickupPayments:
+ *                     totalSalesmanPayments:
  *                       type: number
- *                       example: 4000
+ *                       example: 15000
  *                     totalRecords:
  *                       type: number
  *                       example: 2
@@ -69,32 +91,38 @@ router.get(
  *                         properties:
  *                           _id:
  *                             type: string
- *                             example: 6b18f744aec86a26b105a314
- *                           lrNo:
- *                             type: string
- *                             example: LR-2026-00125
+ *                             example: 675abc123456789012345678
  *                           amount:
  *                             type: number
- *                             example: 2500
- *                           paymentStatus:
+ *                             example: 10000
+ *                           description:
  *                             type: string
- *                             example: Paid
- *                           paidBy:
+ *                             example: Sales collection
+ *                           assigned:
+ *                             type: string
+ *                             example: Salesman
+ *                           salesman:
  *                             type: object
  *                             properties:
  *                               _id:
  *                                 type: string
- *                                 example: 6b18eb46aec86a26b105a311
+ *                                 example: 675abc123456789012345679
  *                               name:
  *                                 type: string
- *                                 example: Test Doe
- *                               email:
+ *                                 example: John
+ *                               empId:
  *                                 type: string
- *                                 example: test@example.com
- *                               mobileNumber:
+ *                                 example: EMP001
+ *                               contact:
  *                                 type: string
  *                                 example: "9876543210"
+ *                               email:
+ *                                 type: string
+ *                                 example: john@example.com
  *                           createdAt:
+ *                             type: string
+ *                             format: date-time
+ *                           updatedAt:
  *                             type: string
  *                             format: date-time
  *       401:
@@ -103,9 +131,9 @@ router.get(
  *         description: Internal server error
  */
 router.get(
-    "/pickup-payments",
+    "/salesman-payments",
     verifyToken,
-    pettyCashController.getPickupPayments,
+    pettyCashController.getSalesmanPayments,
 );
 
 export default router;

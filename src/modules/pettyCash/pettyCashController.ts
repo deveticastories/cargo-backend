@@ -63,3 +63,31 @@ export const getPickupPayments = async (
         });
     }
 };
+export const getSalesmanPayments = async (
+    req: RequestWithAuthData,
+    res: Response,
+): Promise<void> => {
+    try {
+        if (!req.userId) {
+            res.status(401).json({
+                success: false,
+                message: "Unauthorized",
+            });
+            return;
+        }
+
+        const result = await pettyCashService.getSalesmanPayments();
+
+        res.status(200).json({
+            success: true,
+            message: "Salesman payments fetched successfully.",
+            data: result,
+        });
+    } catch (error: any) {
+        res.status(500).json({
+            success: false,
+            message:
+                error?.message || "Failed to fetch salesman payments.",
+        });
+    }
+};
