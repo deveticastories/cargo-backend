@@ -455,3 +455,94 @@ export const refreshPettyCashTotals = async (): Promise<void> => {
         throw error;
     }
 };
+export const getSalesmanPayments = async () => {
+    try {
+        const result = await CreditNoteModel.aggregate([
+            {
+                $match: {
+                    isDeleted: false,
+                    status: true,
+                    assigned: "Salesman",
+                    
+                },
+            },
+            {
+                $lookup: {
+                    from: UserModel.collection.name,
+                    localField: "salesman",
+                    foreignField: "_id",
+                    as: "salesmanDetails",
+                },
+            },
+            {
+                $unwind: {
+                    path: "$salesmanDetails",
+                    preserveNullAndEmptyArrays: true,
+                },
+            },
+            {
+                $sort: {
+                    createdAt: -1,
+                },
+            },
+            {
+                $facet: {
+                    payments: [
+                        {
+                            $project: {
+                                _id: 1,
+                                amount: 1,
+                                description: 1,
+                                assigned: 1,
+                                salesman: {
+                                    $cond: [
+                                        {
+                                            $eq: ["$assigned", "Salesman"],
+                                        },
+                                        {
+                                            _id: "$salesmanDetails._id",
+                                            name: "$salesmanDetails.name",
+                                            empId: "$salesmanDetails.empId",
+                                            contact: "$salesmanDetails.contact",
+                                            email: "$salesmanDetails.email",
+                                        },
+                                        null,
+                                    ],
+                                },
+                                createdAt: 1,
+                                updatedAt: 1,
+                            },
+                        },
+                    ],
+                    summary: [
+                        {
+                            $group: {
+                                _id: null,
+                                totalSalesmanPayments: {
+                                    $sum: "$amount",
+                                },
+                                totalRecords: {
+                                    $sum: 1,
+                                },
+                            },
+                        },
+                    ],
+                },
+            },
+        ]);
+
+        return {
+            totalSalesmanPayments:
+                result[0]?.summary[0]?.totalSalesmanPayments ?? 0,
+            totalRecords:
+                result[0]?.summary[0]?.totalRecords ?? 0,
+            payments: result[0]?.payments ?? [],
+        };
+    } catch (error: any) {
+        logger.error("Error fetching salesman payments", {
+            error: error.message,
+        });
+
+        throw error;
+    }
+};
