@@ -7,27 +7,34 @@ export const login = async (
   req: Request,
   res: Response,
 ): Promise<Response<any, Record<string, any>> | undefined> => {
-  const { email, password } = req.body;
+  const { email, password, location } = req.body;
 
   try {
-    const user = await authService.loginUser(email, password);
-    console.log("user", user)
+    const user = await authService.loginUser(
+      email,
+      password,
+      location,
+    );
 
     if (!user) {
-      return res.status(400).json({ message: message.INVALID_LOGIN });
+      return res.status(400).json({
+        message: message.INVALID_LOGIN,
+      });
     }
 
     const token = generateToken(user);
     const { password: _, ...userWithoutPassword } = user.toObject();
 
-    res.cookie("token", token).status(200).json({
+    return res.cookie("token", token).status(200).json({
       success: true,
-
       message: message.LOGIN_SUCCESS,
       token,
       user: userWithoutPassword,
     });
   } catch (error: any) {
-    res.status(500).json({ message: error.message });
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 };

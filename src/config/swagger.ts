@@ -140,6 +140,24 @@ const swaggerOptions: swaggerJSDoc.Options = {
               format: "password",
               example: "Cargo@123",
             },
+            location: {
+              type: "object",
+              required: ["latitude", "longitude"],
+              properties: {
+                latitude: {
+                  type: "number",
+                  example: 8.5241,
+                },
+                longitude: {
+                  type: "number",
+                  example: 76.9366,
+                },
+                accuracy: {
+                  type: "number",
+                  example: 20,
+                },
+              },
+            },
           },
         },
 
@@ -1808,6 +1826,184 @@ const swaggerOptions: swaggerJSDoc.Options = {
               type: "array",
               items: {
                 $ref: "#/components/schemas/WhatsAppGroup",
+              },
+            },
+          },
+        },
+
+        UserLocation: {
+          type: "object",
+          properties: {
+            _id: {
+              type: "string",
+              example: "676a12345678901234567890",
+            },
+
+            userId: {
+              type: "string",
+              example: "676a12345678901234567891",
+            },
+
+            latitude: {
+              type: "number",
+              example: 8.5241,
+            },
+
+            longitude: {
+              type: "number",
+              example: 76.9366,
+            },
+
+            accuracy: {
+              type: "number",
+              example: 20,
+            },
+
+            capturedAt: {
+              type: "string",
+              format: "date-time",
+              example: "2026-12-23T04:30:00.000Z",
+            },
+
+            createdAt: {
+              type: "string",
+              format: "date-time",
+            },
+
+            updatedAt: {
+              type: "string",
+              format: "date-time",
+            },
+          },
+        },
+
+        UpdateLocationRequest: {
+          type: "object",
+
+          required: ["latitude", "longitude"],
+
+          properties: {
+            latitude: {
+              type: "number",
+              minimum: -90,
+              maximum: 90,
+              example: 8.5241,
+            },
+
+            longitude: {
+              type: "number",
+              minimum: -180,
+              maximum: 180,
+              example: 76.9366,
+            },
+
+            accuracy: {
+              type: "number",
+              minimum: 0,
+              example: 20,
+            },
+          },
+        },
+
+        UpdateLocationResponse: {
+          type: "object",
+          properties: {
+            success: {
+              type: "boolean",
+              example: true,
+            },
+
+            message: {
+              type: "string",
+              example: "Location updated successfully",
+            },
+
+            data: {
+              $ref: "#/components/schemas/UserLocation",
+            },
+          },
+        },
+
+        LocationHistoryResponse: {
+          type: "object",
+          properties: {
+            success: {
+              type: "boolean",
+              example: true,
+            },
+
+            locations: {
+              type: "array",
+              items: {
+                $ref: "#/components/schemas/UserLocation",
+              },
+            },
+
+            total: {
+              type: "number",
+              example: 25,
+            },
+
+            page: {
+              type: "number",
+              example: 1,
+            },
+
+            limit: {
+              type: "number",
+              example: 10,
+            },
+
+            totalPages: {
+              type: "number",
+              example: 3,
+            },
+          },
+        },
+
+        AllLatestLocationsResponse: {
+          type: "object",
+          properties: {
+            success: {
+              type: "boolean",
+              example: true,
+            },
+
+            total: {
+              type: "number",
+              example: 5,
+            },
+
+            data: {
+              type: "array",
+              items: {
+                allOf: [
+                  {
+                    $ref: "#/components/schemas/UserLocation",
+                  },
+                  {
+                    type: "object",
+                    properties: {
+                      user: {
+                        type: "object",
+                        properties: {
+                          name: {
+                            type: "string",
+                            example: "Rahul",
+                          },
+                          empId: {
+                            type: "string",
+                            example: "EMP001",
+                          },
+                          contact: {
+                            type: "string",
+                            example: "9876543210",
+                          },
+                        },
+                      },
+                    },
+                  },
+                ],
               },
             },
           },

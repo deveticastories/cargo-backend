@@ -18,12 +18,14 @@ const verifyToken = async (
 
         if (!authHeader) {
             return res.status(401).json({
+                success: false,
                 message: "Authorization token is required.",
             });
         }
 
         if (!authHeader.startsWith("Bearer ")) {
             return res.status(401).json({
+                success: false,
                 message: "Invalid authorization format. Use Bearer token.",
             });
         }
@@ -32,12 +34,14 @@ const verifyToken = async (
 
         if (!token) {
             return res.status(401).json({
+                success: false,
                 message: "Authorization token is required.",
             });
         }
 
         if (!process.env.JWT_SECRET) {
             return res.status(500).json({
+                success: false,
                 message: message.INTERNAL_SERVER_ERROR,
             });
         }
@@ -49,6 +53,7 @@ const verifyToken = async (
 
         if (!decoded._id) {
             return res.status(401).json({
+                success: false,
                 message: "Invalid authorization token.",
             });
         }
@@ -57,32 +62,44 @@ const verifyToken = async (
             _id: decoded._id,
             isDeleted: false,
             status: true,
-        }).select("_id role");
+        })
+            .select("_id role")
+            .populate("role", "roleName")
+            .exec();
 
         if (!user) {
             return res.status(401).json({
+                success: false,
                 message: "Your account is no longer active. Please contact the administrator.",
             });
         }
 
+        const role = user.role as unknown as {
+            roleName?: string;
+        } | null;
+
         req.userId = user._id;
-        req.role = user.role?.toString() || "user";
+        req.role = role?.roleName || "user";
 
         return next();
+
     } catch (err) {
         if (err instanceof jwt.TokenExpiredError) {
             return res.status(401).json({
+                success: false,
                 message: "Your session has expired. Please login again.",
             });
         }
 
         if (err instanceof jwt.JsonWebTokenError) {
             return res.status(401).json({
+                success: false,
                 message: "Invalid authorization token.",
             });
         }
 
         return res.status(500).json({
+            success: false,
             message: message.INTERNAL_SERVER_ERROR,
         });
     }
