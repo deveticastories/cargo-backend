@@ -23,8 +23,6 @@ export const loginUser = async (
     const role = user.role as unknown as { roleName?: string };
     const roleName = role?.roleName;
 
-    console.log("Role:", roleName);
-    console.log("Location:", location);
 
     if (roleName === "Salesman" && location) {
         const savedLocation = await locationService.updateLocation({
