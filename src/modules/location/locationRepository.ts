@@ -24,7 +24,7 @@ export const createLocation = async (data: LocationInput) => {
             },
         },
         {
-            new: true,
+            returnDocument: "after",
             upsert: true,
             runValidators: true,
             setDefaultsOnInsert: true,
