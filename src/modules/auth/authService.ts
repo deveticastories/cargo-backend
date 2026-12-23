@@ -33,7 +33,6 @@ export const loginUser = async (
             accuracy: location.accuracy,
         });
 
-        console.log("Saved location:", savedLocation);
     }
 
     return user;
