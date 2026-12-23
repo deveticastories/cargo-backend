@@ -37,6 +37,7 @@ import deliveryAssignRoutes from "./src/modules/deliveryAssign/deliveryAssignRou
 import swaggerSpec from "./src/config/swagger.js";
 import crmRoutes from "./src/modules/crm/crmRoutes";
 import pettyCashRoutes from "./src/modules/pettyCash/pettyCashRoutes";
+import locationRoutes from "./src/modules/location/locationRoutes.js";
 
 
 
@@ -85,4 +86,5 @@ app.use("/api/whatsapp-messages",whatsappMessageRoutes);
 app.use("/api/delivery-assigns",deliveryAssignRoutes);
 app.use("/api/petty-cash", pettyCashRoutes);
 app.use("/api/crm", crmRoutes);
+app.use("/api/location",locationRoutes);
 export default app;
